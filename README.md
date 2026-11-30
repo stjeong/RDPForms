@@ -1,0 +1,168 @@
+# RDPForms
+
+여러 대의 원격 데스크톱(RDP) 연결을 **한 창의 탭**으로 관리하는 Windows 데스크톱 프로그램입니다.
+접속할 컴퓨터 목록을 XML 파일 하나에 그룹별로 정리해 두고, 트리에서 더블 클릭하면 바로 탭으로 연결됩니다.
+
+- WinForms / .NET Framework 4.8
+- Windows 기본 원격 데스크톱 ActiveX 컨트롤(`mstscax.dll`) 사용
+
+## 주요 기능
+
+### 연결 목록과 탭
+
+- **그룹 트리**: 왼쪽 트리에 접속 대상이 그룹별로 표시됩니다. 항목은 `이름(주소)` 형식입니다.
+- **탭으로 연결**: 항목을 더블 클릭하거나 선택하고 `Enter`를 누르면 오른쪽에 새 탭이 열리며 접속합니다. 이미 열린 항목은 새 탭을 만들지 않습니다.
+- **그룹 전체 열기**: 그룹을 오른쪽 클릭 → `Open All`로 그 그룹의 모든 컴퓨터에 한 번에 접속합니다.
+- **탭 메뉴**: 탭을 오른쪽 클릭하면 다음 메뉴가 나옵니다.
+  - `Close`: 연결을 끊고 탭을 닫습니다.
+  - `Open as RDP`: 같은 서버를 Windows 기본 원격 데스크톱 클라이언트(`mstsc`)로 엽니다.
+- **탭 순서 바꾸기**: 탭을 끌어다 놓아 순서를 바꿀 수 있습니다.
+- **트리와 탭 연동**: 탭을 클릭하면 트리에서 해당 항목이 선택되고, 트리 항목을 클릭하면 해당 탭으로 이동합니다.
+- **자동 정리**: 원격 쪽에서 연결이 끊기면 탭이 자동으로 닫힙니다.
+- **창 제목**: 컴퓨터 이름, 현재 연결 수, 프로그램 버전을 보여 줍니다.
+
+### 연결 옵션
+
+항목마다 다음을 지정할 수 있습니다. 자세한 형식은 아래 [접속 목록 파일](#접속-목록-파일-rdplistxml)을 참고하세요.
+
+- 포트 (기본값 3389)
+- 사용자 이름과 비밀번호 (자동 로그인)
+- 로컬 드라이브 공유: 전체 또는 일부 드라이브
+- 프린터 공유
+- 가상 채널 플러그인 DLL
+
+모든 연결에 공통으로 다음이 적용됩니다.
+
+- **CredSSP(NLA) 사용**: 일부 서버는 이 설정이 없으면 연결되지 않습니다.
+- **Windows 키 조합 전달**: `Alt+Tab` 같은 Windows 키 조합이 원격 컴퓨터로 전달됩니다.
+
+### 비밀번호 보관
+
+비밀번호를 평문으로 저장하지 않습니다. 다음 두 방식 중 하나를 고릅니다.
+
+1. **DPAPI 암호화**
+   - 함께 들어 있는 `DPAPIEncrypt` 도구로 암호화한 값을 XML에 넣습니다.
+   - 같은 PC의 같은 Windows 사용자만 복호화할 수 있습니다.
+2. **Windows 자격 증명 관리자**
+   - XML에는 `generic-credential`만 적습니다.
+   - 실제 비밀번호는 Windows 자격 증명 관리자의 "일반 자격 증명"에서 가져옵니다.
+
+### 기타
+
+- **설정 (보기 → 설정)**: 접속 목록 파일의 위치를 바꿉니다.
+  - 바꾸면 목록을 바로 다시 읽습니다.
+  - 새 파일을 읽지 못하면 이전 설정을 그대로 유지합니다.
+- **탐색기에서 열기 (File → Open RDP List in Explorer)**: 접속 목록 파일이 있는 폴더를 엽니다.
+- **정보 (도움말 → 정보)**: 버전, 컴퓨터 이름, 런타임 정보를 보여 줍니다.
+- **창 상태 기억**: 창 위치와 크기, 최대화 여부, 트리 너비를 기억합니다. 해상도나 모니터 구성이 바뀌어 창이 화면 밖에 있게 되면 화면 안으로 옮깁니다.
+- **고해상도 지원 (PerMonitorV2)**: 배율이 다른 모니터로 창을 옮겨도 글꼴과 아이콘이 선명하게 다시 그려집니다.
+
+## 요구 사항
+
+- Windows 10/11
+- .NET Framework 4.8
+- 빌드할 때: Visual Studio (.NET 데스크톱 개발 워크로드)
+
+## 빌드
+
+1. `RDPForms.sln`을 Visual Studio로 엽니다.
+2. NuGet 패키지(`CredentialManagement`)를 복원합니다.
+3. 빌드합니다.
+
+원격 데스크톱 컨트롤은 COM 참조(`MSTSCLib`, `AxMSTSCLib`)로 연결되고, 빌드할 때 시스템의 `mstscax.dll`에서 interop 어셈블리가 생성됩니다.
+
+명령줄에서 빌드할 수도 있습니다.
+
+```powershell
+msbuild RDPForms.sln -t:restore -p:RestorePackagesConfig=true
+msbuild RDPForms.sln -p:Configuration=Release
+```
+
+## 접속 목록 파일 (`rdpList.xml`)
+
+### 파일 위치
+
+| 설정 값 (`보기 → 설정`) | 실제로 읽는 파일 |
+|---|---|
+| 비어 있음 (기본) | `%USERPROFILE%\RDPForms\<컴퓨터이름>.rdpList.xml` |
+| 상대 경로 (예: `work\list.xml`) | `%USERPROFILE%\RDPForms\work\<컴퓨터이름>.list.xml` |
+| 절대 경로 (예: `D:\Sync\rdpList.xml`) | `D:\Sync\<컴퓨터이름>.rdpList.xml` |
+
+- 경로에 `%OneDrive%` 같은 환경 변수를 쓸 수 있습니다.
+- 파일 이름 앞에 항상 **컴퓨터 이름**이 붙습니다. 그래서 클라우드 동기화 폴더 하나를 여러 PC에서 같이 써도 PC마다 다른 목록을 둘 수 있습니다. DPAPI로 암호화한 비밀번호는 그 PC에서만 풀리므로 PC마다 목록을 나누는 것이 자연스럽습니다.
+- 파일이 없으면 처음 실행할 때 빈 목록 파일을 만듭니다.
+
+### 형식
+
+```xml
+<?xml version="1.0" encoding="utf-8" ?>
+<rdp defaultSharedDrive="D:">
+    <item group="개발" name="dev-server" ip="192.168.0.10" user="DOMAIN\me" password="AQAAANCMnd8B..." />
+    <item group="개발" name="build-pc" ip="build.example.local" port="3390" user="me" password="generic-credential" />
+    <item group="테스트" name="testpc" ip="192.168.0.20" user="testpc\tester" password="" drive="true" printer="true" />
+</rdp>
+```
+
+`<rdp>` 요소의 속성:
+
+| 속성 | 설명 |
+|---|---|
+| `defaultSharedDrive` | (선택) `drive` 속성이 없는 항목에서 공유할 로컬 드라이브. 이름이 이 값으로 시작하는 드라이브가 공유됩니다 (예: `D:`). |
+
+`<item>` 요소의 속성:
+
+| 속성 | 필수 | 설명 |
+|---|---|---|
+| `group` | ✔ | 트리에 표시할 그룹 이름 |
+| `name` | ✔ | 항목 이름. 탭 제목이 되며, `generic-credential`을 쓸 때 자격 증명 이름으로도 쓰입니다. 목록 안에서 중복되지 않게 정하세요. |
+| `ip` | ✔ | 서버 주소 (IP 또는 호스트 이름) |
+| `user` | ✔ | 사용자 이름 (예: `DOMAIN\user`, `PC이름\user`) |
+| `password` | ✔ | 아래 [비밀번호 설정](#비밀번호-설정) 참고. 비워 두면 접속할 때 직접 입력합니다. |
+| `port` | | 포트 번호. 기본값 `3389` |
+| `drive` | | `true`면 모든 로컬 드라이브를 공유하고, `false`면 공유하지 않습니다. 이 속성이 있으면 `defaultSharedDrive`는 무시됩니다. |
+| `sharedDrives` | | 모든 드라이브를 공유하지 않을 때 추가로 공유할 드라이브 목록. `;`로 구분합니다 (예: `C:;E:`). |
+| `printer` | | `true`면 로컬 프린터를 공유합니다. |
+| `plugins` | | 원격 데스크톱 가상 채널 플러그인 DLL 목록 (`PluginDlls` 값) |
+
+## 비밀번호 설정
+
+### 방법 1: DPAPI로 암호화
+
+1. `DPAPIEncrypt.exe`를 **인수 없이** 실행합니다.
+2. 비밀번호를 입력합니다. 화면에는 표시되지 않습니다.
+3. 암호화된 문자열(Base64)이 클립보드에 복사됩니다. 이 값을 `password` 속성에 붙여 넣습니다.
+
+주의할 점:
+
+- 암호화는 Windows의 DPAPI(현재 사용자 범위)로 합니다. 그래서 **암호화한 PC의 같은 Windows 계정**에서만 풀 수 있습니다. 다른 PC로 목록을 옮기면 비밀번호를 다시 만들어야 합니다.
+- 인수를 붙여 실행하면 컴퓨터 범위(LocalMachine)로 암호화되는데, RDPForms는 이 값을 풀지 못합니다.
+- 복호화에 실패하면 비밀번호 없이 연결을 시도합니다.
+
+### 방법 2: Windows 자격 증명 관리자
+
+1. `password` 속성에 `generic-credential`이라고 적습니다.
+2. 항목의 `name`과 같은 이름으로 일반 자격 증명을 만듭니다. 다음 명령을 실행하면 비밀번호를 묻습니다.
+
+   ```powershell
+   cmdkey /generic:dev-server /user:DOMAIN\me /pass
+   ```
+
+   `제어판 → 자격 증명 관리자 → Windows 자격 증명 → 일반 자격 증명 추가`에서 만들어도 됩니다. 이때 "인터넷 또는 네트워크 주소"에 항목 이름을 넣습니다.
+
+비밀번호가 XML 파일에 전혀 남지 않으므로, 목록 파일을 동기화하거나 백업할 때 더 안전합니다.
+
+## 프로젝트 구성
+
+```
+RDPForms.sln
+├─ RDPForms/                 메인 프로그램 (WinForms)
+│  ├─ MainForm.cs            메인 창: 탭, 연결, 메뉴
+│  ├─ XmlStroage.cs          접속 목록 파일 경로 계산과 읽기
+│  ├─ SettingsPartial.cs     창 위치·크기 저장과 복원
+│  ├─ Entity/RdpItem.cs      접속 항목 모델과 비밀번호 복호화
+│  ├─ UI/RdpTreeView.cs      그룹 트리 (DPI별 아이콘, 키보드·마우스 처리)
+│  ├─ UI/SettingsForm.cs     설정 창
+│  ├─ UI/AboutForm.cs        정보 창
+│  └─ rdpList.xml            접속 목록 예시
+└─ DPAPIEncrypt/             비밀번호 암호화 도구 (콘솔)
+```
