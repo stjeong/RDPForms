@@ -39,6 +39,8 @@ namespace RDPForms
             this.fileFToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.openRDPListInExplorerOToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.exitXToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.updateUToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.helpMenuSeparator = new System.Windows.Forms.ToolStripSeparator();
             this.viewVToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.settingsSToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.helpHToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -114,9 +116,21 @@ namespace RDPForms
             this.openRDPListInExplorerOToolStripMenuItem.Size = new System.Drawing.Size(227, 22);
             this.openRDPListInExplorerOToolStripMenuItem.Text = "Open RDP List in Explorer (&O)";
             this.openRDPListInExplorerOToolStripMenuItem.Click += new System.EventHandler(this.openRDPListInExplorerOToolStripMenuItem_Click);
-            // 
+            //
+            // updateUToolStripMenuItem
+            //
+            this.updateUToolStripMenuItem.Name = "updateUToolStripMenuItem";
+            this.updateUToolStripMenuItem.Size = new System.Drawing.Size(227, 22);
+            this.updateUToolStripMenuItem.Text = "최신 버전 업데이트 (&U)...";
+            this.updateUToolStripMenuItem.Click += new System.EventHandler(this.updateUToolStripMenuItem_Click);
+            //
+            // helpMenuSeparator
+            //
+            this.helpMenuSeparator.Name = "helpMenuSeparator";
+            this.helpMenuSeparator.Size = new System.Drawing.Size(224, 6);
+            //
             // exitXToolStripMenuItem
-            // 
+            //
             this.exitXToolStripMenuItem.Name = "exitXToolStripMenuItem";
             this.exitXToolStripMenuItem.Size = new System.Drawing.Size(227, 22);
             this.exitXToolStripMenuItem.Text = "Exit (&X)";
@@ -140,6 +154,8 @@ namespace RDPForms
             // helpHToolStripMenuItem
             //
             this.helpHToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.updateUToolStripMenuItem,
+            this.helpMenuSeparator,
             this.aboutAToolStripMenuItem});
             this.helpHToolStripMenuItem.Name = "helpHToolStripMenuItem";
             this.helpHToolStripMenuItem.Size = new System.Drawing.Size(72, 20);
@@ -186,6 +202,8 @@ namespace RDPForms
         private System.Windows.Forms.ToolStripMenuItem fileFToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem openRDPListInExplorerOToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem exitXToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem updateUToolStripMenuItem;
+        private System.Windows.Forms.ToolStripSeparator helpMenuSeparator;
         private System.Windows.Forms.ToolStripMenuItem viewVToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem settingsSToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem helpHToolStripMenuItem;

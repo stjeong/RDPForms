@@ -425,6 +425,21 @@ namespace RDPForms
             }
         }
 
+        private void updateUToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            bool exitRequested;
+            using (UpdateForm updateForm = new UpdateForm(this._rdpInstanceCount))
+            {
+                updateForm.ShowDialog(this);
+                exitRequested = updateForm.ExitRequested;
+            }
+
+            if (exitRequested)
+            {
+                Close();
+            }
+        }
+
         private void aboutAToolStripMenuItem_Click(object sender, EventArgs e)
         {
             using (AboutForm aboutForm = new AboutForm(this.Icon))

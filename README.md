@@ -53,9 +53,37 @@
   - 바꾸면 목록을 바로 다시 읽습니다.
   - 새 파일을 읽지 못하면 이전 설정을 그대로 유지합니다.
 - **탐색기에서 열기 (File → Open RDP List in Explorer)**: 접속 목록 파일이 있는 폴더를 엽니다.
+- **최신 버전 업데이트 (도움말 → 최신 버전 업데이트)**: GitHub의 최신 릴리스를 확인해 새 버전이 있으면 내려받아 설치합니다.
+  - zip으로 설치한 경우: 프로그램 폴더의 파일을 새 버전으로 바꾸고 다시 시작합니다. 폴더에 쓰기 권한이 없으면(예: `Program Files`) 릴리스 페이지에서 직접 받도록 안내합니다.
+  - MSIX로 설치한 경우: 새 `.msix`를 받아 앱 설치 관리자로 업데이트합니다. 자체 서명 릴리스는 인증서 등록이 먼저 필요하며, 관리자 권한으로 등록할지 묻습니다.
 - **정보 (도움말 → 정보)**: 버전, 컴퓨터 이름, 런타임 정보를 보여 줍니다.
 - **창 상태 기억**: 창 위치와 크기, 최대화 여부, 트리 너비를 기억합니다. 해상도나 모니터 구성이 바뀌어 창이 화면 밖에 있게 되면 화면 안으로 옮깁니다.
 - **고해상도 지원 (PerMonitorV2)**: 배율이 다른 모니터로 창을 옮겨도 글꼴과 아이콘이 선명하게 다시 그려집니다.
+
+## 설치
+
+[Releases](../../releases) 페이지에서 둘 중 하나를 받습니다.
+
+### zip (설치 없이 사용)
+
+1. `RDPForms-<버전>.zip`을 원하는 폴더에 풉니다.
+2. `RDPForms.exe`를 실행합니다.
+
+`DPAPIEncrypt.exe`도 같은 폴더에 들어 있습니다.
+
+### MSIX (설치형)
+
+시작 메뉴에 등록되고, 설정 → 앱에서 제거할 수 있습니다. 설치하면 터미널에서 `DPAPIEncrypt` 명령으로 비밀번호 암호화 도구를 바로 실행할 수 있습니다.
+
+릴리스에 `RDPForms-<버전>.cer` 파일이 함께 있다면 자체 서명 인증서로 서명된 패키지입니다. 처음 한 번은 이 인증서를 신뢰하도록 등록해야 설치됩니다.
+
+1. 관리자 권한 PowerShell에서 실행합니다.
+
+   ```powershell
+   Import-Certificate -FilePath .\RDPForms-<버전>.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+   ```
+
+2. `RDPForms-<버전>.msix`를 더블 클릭해 설치합니다.
 
 ## 요구 사항
 
@@ -77,6 +105,30 @@
 msbuild RDPForms.sln -t:restore -p:RestorePackagesConfig=true
 msbuild RDPForms.sln -p:Configuration=Release
 ```
+
+### 배포 패키지 만들기
+
+`build/package.ps1`이 Release 빌드부터 zip과 MSIX 생성, 서명까지 한 번에 처리합니다. Windows SDK(`makeappx`, `signtool`)가 필요합니다.
+
+```powershell
+./build/package.ps1                  # artifacts/ 에 zip, msix, cer 생성 (자체 서명)
+./build/package.ps1 -CertificatePath my.pfx -CertificatePassword ****
+```
+
+### GitHub 릴리스
+
+`v`로 시작하는 태그를 push하면 GitHub Actions(`.github/workflows/release.yml`)가 위 스크립트로 패키지를 만들어 GitHub Release에 올립니다.
+
+```powershell
+git tag v1.0.9          # RDPForms.csproj의 <Version>과 같아야 합니다
+git push origin v1.0.9
+```
+
+- 태그와 `<Version>`이 다르면 빌드가 실패합니다.
+- Actions 탭에서 수동으로 실행하면 릴리스를 만들지 않고 빌드 결과만 워크플로 아티팩트로 올립니다.
+- MSIX를 고정된 인증서로 서명하려면 저장소 Secrets에 다음 두 값을 등록합니다. 등록하지 않으면 실행할 때마다 새 자체 서명 인증서로 서명하므로, 사용자가 릴리스마다 인증서를 다시 등록해야 합니다.
+  - `MSIX_CERTIFICATE`: `.pfx` 파일을 Base64로 인코딩한 값
+  - `MSIX_CERTIFICATE_PASSWORD`: `.pfx` 비밀번호
 
 ## 접속 목록 파일 (`rdpList.xml`)
 
@@ -164,5 +216,8 @@ RDPForms.sln
 │  ├─ UI/SettingsForm.cs     설정 창
 │  ├─ UI/AboutForm.cs        정보 창
 │  └─ rdpList.xml            접속 목록 예시
-└─ DPAPIEncrypt/             비밀번호 암호화 도구 (콘솔)
+├─ DPAPIEncrypt/             비밀번호 암호화 도구 (콘솔)
+├─ packaging/                MSIX 매니페스트 템플릿과 로고
+├─ build/package.ps1         Release 빌드, zip·MSIX 생성과 서명
+└─ .github/workflows/        태그 push 시 GitHub Release를 만드는 워크플로
 ```
