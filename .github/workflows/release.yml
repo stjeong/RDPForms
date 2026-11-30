@@ -1,0 +1,62 @@
+name: Release
+
+# Pushing a tag like v1.0.9 builds the app, packages a zip and an MSIX, and publishes a GitHub Release.
+# Running it manually (Actions -> Release -> Run workflow) only builds and uploads the files as a workflow artifact.
+#
+# MSIX signing: set repository secrets MSIX_CERTIFICATE (base64-encoded .pfx) and MSIX_CERTIFICATE_PASSWORD
+# to sign with your own certificate. Without them each run signs with a new self-signed certificate
+# (CN=RDPForms) and attaches its .cer to the release.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build and package
+        shell: pwsh
+        env:
+          MSIX_CERTIFICATE: ${{ secrets.MSIX_CERTIFICATE }}
+          MSIX_CERTIFICATE_PASSWORD: ${{ secrets.MSIX_CERTIFICATE_PASSWORD }}
+        run: |
+          $params = @{ OutputDir = 'artifacts' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag') { $params.Tag = $env:GITHUB_REF_NAME }
+          if ($env:MSIX_CERTIFICATE) {
+            $pfx = Join-Path $env:RUNNER_TEMP 'signing.pfx'
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:MSIX_CERTIFICATE))
+            $params.CertificatePath = $pfx
+            $params.CertificatePassword = $env:MSIX_CERTIFICATE_PASSWORD
+          }
+          ./build/package.ps1 @params
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: RDPForms-${{ github.ref_name }}
+          path: artifacts/*
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = Get-ChildItem artifacts -File | ForEach-Object FullName
+          gh release create $env:GITHUB_REF_NAME @files --title "RDPForms $env:GITHUB_REF_NAME" --generate-notes
+
+      - name: Remove signing certificate
+        if: always()
+        shell: pwsh
+        run: Remove-Item (Join-Path $env:RUNNER_TEMP 'signing.pfx') -Force -ErrorAction SilentlyContinue

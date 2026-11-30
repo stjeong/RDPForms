@@ -366,3 +366,4 @@ FodyWeavers.xsd
 requirements.txt
 *.rdpList.xml
 .claude*
+artifacts/
