@@ -1,0 +1,441 @@
+﻿using AxMSTSCLib;
+using MSTSCLib;
+using RDPForms.Entity;
+using RDPForms.Properties;
+using RDPForms.UI;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Reflection;
+using System.Windows.Forms;
+using System.Xml;
+
+namespace RDPForms
+{
+    public partial class MainForm : Form, IRdpService
+    {
+        XmlStroage _stroage = new XmlStroage();
+        int _rdpInstanceCount = 0;
+        private TabPage tabDragSource;
+        private Rectangle tabDragThreshold;
+        public static readonly string Version = typeof(MainForm).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion;
+
+        public SplitContainer Splitter
+        {
+            get { return this.splitContainer; }
+        }
+
+        public MainForm()
+        {
+            InitializeComponent();
+
+            this.tabControl.AllowDrop = true;
+            this.tabControl.MouseDown += TabControl_MouseDown;
+            this.tabControl.MouseMove += TabControl_MouseMove;
+            this.tabControl.MouseUp += TabControl_MouseUp;
+            this.tabControl.DragOver += TabControl_DragOver;
+            this.tabControl.DragDrop += TabControl_DragDrop;
+
+            this.rdpTreeView.Initialize(this);
+            this.rdpTreeView.ItemSelected += rdpTreeView_ItemSelected;
+
+            UpdateRDPInstanceCount(0);
+        }
+
+        private void rdpTreeView_ItemSelected(object sender, string itemName)
+        {
+            this.tabControl.SelectedTab = GetPageByTitle(itemName);
+        }
+
+        private void Form1_Load(object sender, EventArgs e)
+        {
+            Settings.Default.LoadPosition(this);
+            this.rdpTreeView.UpdateIconSize(this.DeviceDpi);
+            _stroage.LoadRDPList(this.rdpTreeView);
+        }
+
+        protected override void OnDpiChanged(DpiChangedEventArgs e)
+        {
+            base.OnDpiChanged(e);
+            if (!e.Cancel)
+            {
+                this.rdpTreeView.UpdateIconSize(e.DeviceDpiNew);
+            }
+        }
+
+        TabPage GetPageByTitle(string title)
+        {
+            foreach (TabPage tab in this.tabControl.TabPages)
+            {
+                if (tab.Text == title)
+                {
+                    return tab;
+                }
+            }
+
+            return null;
+        }
+
+        private void treeView_NodeMouseDoubleClick(object sender, TreeNodeMouseClickEventArgs e)
+        {
+            RdpItem item = RdpItem.FromTreeNode(e.Node);
+            if (item == null)
+            {
+                return;
+            }
+
+            OpenRDP(item);
+        }
+
+        public RdpItem[] GetGroupChild(string groupName)
+        {
+            return _stroage.GetGroupChild(groupName);
+        }
+
+        public void OpenRDP(RdpItem item)
+        {
+            if (GetPageByTitle(item.Name) != null)
+            {
+                return;
+            }
+
+            System.Windows.Forms.TabPage tabPage = new TabPage(item.Name);
+
+            this.tabControl.MouseClick += TabPage_MouseClick;
+            this.tabControl.TabPages.Add(tabPage);
+            this.tabControl.SelectedTab = tabPage;
+
+            AxMSTSCLib.AxMsRdpClient9NotSafeForScripting rdp = new AxMSTSCLib.AxMsRdpClient9NotSafeForScripting();
+
+
+            // drive = rdp
+
+            tabPage.Controls.Add(rdp);
+            rdp.Enabled = true;
+            rdp.Dock = DockStyle.Fill;
+
+            rdp.Show();
+
+            rdp.Server = item.IP;
+            rdp.UserName = item.User;
+            rdp.AdvancedSettings9.RDPPort = item.Port;
+            rdp.AdvancedSettings2.ClearTextPassword = item.DecryptedPassword;
+
+            if (item.Plugins != null)
+            {
+                rdp.AdvancedSettings9.PluginDlls = item.Plugins;
+            }
+
+            // rdp.AdvancedSettings2.PluginDlls = item.Plugins;
+
+            // rdp.AdvancedSettings9.RedirectClipboard - default = true
+
+            // rdp.AdvancedSettings9.NetworkConnectionType = 6; // == CONNECTION_TYPE_LAN = font_smooting이 없음.
+            // rdp.AdvancedSettings9.AuthenticationLevel = 2; // == 2인 경우, 다음의 확인창이 뜨는 경우가 있음
+            /*
+                The identity of the remote computer cannot be verified. Do you want to connect anyway?
+
+                This problem can occur if the remote computer is running a version of Windows that is earlier than Windows Vista, or if the remote computer is not configured to support server authentication.
+            */
+            rdp.SecuredSettings2.KeyboardHookMode = 1;
+            // rdp.AdvancedSettings9.NegotiateSecurityLayer = true;
+            rdp.AdvancedSettings9.EnableCredSspSupport = true; // 일부 머신의 경우 false면 연결이 안 됨.
+
+            // rdp.AdvancedSettings9.RedirectDrives = item.RedirectDrives;
+
+            rdp.AdvancedSettings9.RedirectDrives = false;
+
+            if (item.DefaultSharedDrive == null)
+            {
+                rdp.AdvancedSettings9.RedirectDrives = item.RedirectDrives;
+            }
+            else
+            {
+                object objOcx = rdp.GetOcx();
+                IMsRdpClientNonScriptable8 scriptable = objOcx as IMsRdpClientNonScriptable8;
+                IMsRdpDriveCollection driveCollection = scriptable.DriveCollection;
+                for (uint i = 0; i < driveCollection.DriveCount; i++)
+                {
+                    IMsRdpDrive drive = driveCollection.DriveByIndex[i];
+
+                    if (drive.Name.StartsWith(item.DefaultSharedDrive))
+                    {
+                        drive.RedirectionState = true;
+                    }
+                }
+            }
+
+            rdp.AdvancedSettings9.RedirectPrinters = item.RedirectPrinters;
+
+            if (rdp.AdvancedSettings9.RedirectDrives == false)
+            {
+                if (string.IsNullOrEmpty(item.SharedDrives) == false)
+                {
+                    object objOcx = rdp.GetOcx();
+                    IMsRdpClientNonScriptable8 scriptable = objOcx as IMsRdpClientNonScriptable8;
+                    IMsRdpDriveCollection driveCollection = scriptable.DriveCollection;
+                    for (uint i = 0; i < driveCollection.DriveCount; i++)
+                    {
+                        IMsRdpDrive drive = driveCollection.DriveByIndex[i];
+
+                        if (ContainDrive(item.SharedDrives, drive.Name.Trim('\0')) == true)
+                        {
+                            drive.RedirectionState = true;
+                        }
+                    }
+                }
+            }
+
+            // rdp.OnConnected += Rdp_OnConnected;
+            rdp.OnDisconnected += Rdp_OnDisconnected;
+            rdp.Tag = item;
+            rdp.Connect();
+
+            UpdateRDPInstanceCount(1);
+        }
+
+        private bool ContainDrive(string sharedDrives, string name)
+        {
+            string[] drives = sharedDrives.Split(new char[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+
+            foreach (string drive in drives)
+            {
+                if (drive.Trim().Equals(name, StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void Rdp_OnDisconnected(object sender, AxMSTSCLib.IMsTscAxEvents_OnDisconnectedEvent e)
+        {
+            RdpItem rdpItem = (sender as AxMSTSCLib.AxMsRdpClient9NotSafeForScripting).Tag as RdpItem;
+            TabPage tabPage = GetPageByTitle(rdpItem.Name);
+
+            RemoveRdpFromTab(tabPage, sender as AxMSTSCLib.AxMsRdpClient9NotSafeForScripting);
+        }
+
+        private TabPage GetTabAt(Point location)
+        {
+            for (int i = 0; i < this.tabControl.TabCount; i++)
+            {
+                if (this.tabControl.GetTabRect(i).Contains(location))
+                {
+                    return this.tabControl.TabPages[i];
+                }
+            }
+
+            return null;
+        }
+
+        private void TabControl_MouseDown(object sender, MouseEventArgs e)
+        {
+            tabDragSource = e.Button == MouseButtons.Left ? GetTabAt(e.Location) : null;
+            Size dragSize = SystemInformation.DragSize;
+            tabDragThreshold = new Rectangle(
+                e.X - dragSize.Width / 2, e.Y - dragSize.Height / 2,
+                dragSize.Width, dragSize.Height);
+        }
+
+        private void TabControl_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left || tabDragSource == null || tabDragThreshold.Contains(e.Location))
+            {
+                return;
+            }
+
+            TabPage source = tabDragSource;
+            tabDragSource = null;
+            if (this.tabControl.TabPages.Contains(source))
+            {
+                this.tabControl.DoDragDrop(source, DragDropEffects.Move);
+            }
+        }
+
+        private void TabControl_MouseUp(object sender, MouseEventArgs e)
+        {
+            tabDragSource = null;
+        }
+
+        private int GetTabDropIndex(DragEventArgs e, out TabPage source)
+        {
+            source = e.Data?.GetData(typeof(TabPage)) as TabPage;
+            TabPage target = GetTabAt(this.tabControl.PointToClient(new Point(e.X, e.Y)));
+            if (source == null || target == null || source == target || !this.tabControl.TabPages.Contains(source))
+            {
+                return -1;
+            }
+
+            return this.tabControl.TabPages.IndexOf(target);
+        }
+
+        private void TabControl_DragOver(object sender, DragEventArgs e)
+        {
+            e.Effect = GetTabDropIndex(e, out _) >= 0 ? DragDropEffects.Move : DragDropEffects.None;
+        }
+
+        private void TabControl_DragDrop(object sender, DragEventArgs e)
+        {
+            int targetIndex = GetTabDropIndex(e, out TabPage source);
+            if (targetIndex < 0)
+            {
+                return;
+            }
+
+            TabPage selectedTab = this.tabControl.SelectedTab;
+            this.tabControl.TabPages.Remove(source);
+            this.tabControl.TabPages.Insert(targetIndex, source);
+            this.tabControl.SelectedTab = selectedTab;
+            e.Effect = DragDropEffects.Move;
+        }
+
+        private void TabPage_MouseClick(object sender, MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Right)
+            {
+                // BeginInvoke로 하지 않으면 Close ContextMenu가 계속 떠 있음.
+                this.BeginInvoke((System.Action)(() =>
+                {
+                    TabControl tc = sender as TabControl;
+                    if (tc == null)
+                    {
+                        return;
+                    }
+
+                    ContextMenu cm = new ContextMenu();
+                    cm.Tag = tc.SelectedTab;
+                    cm.MenuItems.Add(new MenuItem("Close", closeTabClick));
+                    cm.MenuItems.Add(new MenuItem("Open as RDP", openAsRDPClick));
+                    cm.Show(this.tabControl, e.Location);
+                }), null);
+            }
+            else
+            {
+                TabControl tc = sender as TabControl;
+                string itemName = tc.SelectedTab.Text;
+
+                this.rdpTreeView.SelectRDPItem(itemName);
+            }
+        }
+
+        AxMSTSCLib.AxMsRdpClient9NotSafeForScripting GetRDPInstanceFromMenu(MenuItem sender, out TabPage page)
+        {
+            MenuItem menu = sender as MenuItem;
+            Menu parent = menu.Parent;
+            page = parent.Tag as TabPage;
+
+            if (page == null || page.Controls.Count == 0)
+            {
+                return null;
+            }
+
+            return page.Controls[0] as AxMSTSCLib.AxMsRdpClient9NotSafeForScripting;
+        }
+
+        private void openAsRDPClick(object sender, EventArgs e)
+        {
+            var rdp = GetRDPInstanceFromMenu(sender as MenuItem, out _);
+            string cmd = $"mstsc";
+            string arg = $"/v:{rdp.Server}:{rdp.AdvancedSettings9.RDPPort}";
+
+            Process.Start(cmd, arg);
+        }
+
+        private void closeTabClick(object sender, EventArgs e)
+        {
+            var rdp = GetRDPInstanceFromMenu(sender as MenuItem, out TabPage page);
+            RemoveRdpFromTab(page, rdp);
+        }
+
+        private void UpdateRDPInstanceCount(int updated)
+        {
+            this._rdpInstanceCount += updated;
+
+            if (this._rdpInstanceCount == 0)
+            {
+                this.Text = $"RDPForms({Environment.MachineName}) (ver {Version})";
+            }
+            else
+            {
+                this.Text = $"RDPForms({Environment.MachineName}): {this._rdpInstanceCount} (ver {Version})";
+            }
+        }
+
+        private void RemoveRdpFromTab(TabPage page, AxMsRdpClient9NotSafeForScripting rdp)
+        {
+            try
+            {
+                rdp.Disconnect();
+            }
+            catch { }
+
+            rdp.Dispose();
+
+            page.Controls.Remove(rdp);
+            this.tabControl.TabPages.Remove(page);
+
+            UpdateRDPInstanceCount(-1);
+        }
+
+        private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
+        {
+            Settings.Default.SavePosition(this);
+        }
+
+        private void openRDPListInExplorerOToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            string filePath = _stroage.XmlFilePath;
+            if (File.Exists(filePath))
+            {
+                Process.Start("explorer.exe", $"/select,\"{filePath}\"");
+            }
+            else
+            {
+                Process.Start(Path.GetDirectoryName(filePath));
+            }
+        }
+
+        private void settingsSToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            using (SettingsForm settingsForm = new SettingsForm(Settings.Default.DataFilePath))
+            {
+                if (settingsForm.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+
+                string previous = Settings.Default.DataFilePath;
+                Settings.Default.DataFilePath = settingsForm.DataFilePath;
+                try
+                {
+                    _stroage.LoadRDPList(this.rdpTreeView);
+                    Settings.Default.Save();
+                }
+                catch (Exception ex)
+                {
+                    Settings.Default.DataFilePath = previous;
+                    MessageBox.Show(this, "RDP 목록 파일을 읽지 못해 이전 설정을 유지합니다.\r\n\r\n" + ex.Message,
+                        "설정", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+        }
+
+        private void aboutAToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            using (AboutForm aboutForm = new AboutForm(this.Icon))
+            {
+                aboutForm.ShowDialog(this);
+            }
+        }
+
+        private void exitXToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            Application.Exit();
+        }
+    }
+}

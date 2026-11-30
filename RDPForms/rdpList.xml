@@ -1,0 +1,5 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+
+<rdp>
+    <item group="test" name="testpc" ip="192.168.100.50" user="testpc\testuser" password="..."></item>
+</rdp>
