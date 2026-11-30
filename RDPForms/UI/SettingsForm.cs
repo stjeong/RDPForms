@@ -1,7 +1,11 @@
+using Microsoft.Win32;
 using System;
 using System.Drawing;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows.Forms;
+using RDPForms.Update;
 
 namespace RDPForms.UI
 {
@@ -9,6 +13,13 @@ namespace RDPForms.UI
     {
         readonly TextBox _dataFilePathTextBox;
         readonly TextBox _resolvedPathTextBox;
+        readonly CheckBox _runAtStartupCheckBox;
+        readonly bool _initialRunAtStartup;
+        const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        const string RunValueName = "RDPForms";
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        static extern int GetCurrentApplicationUserModelId(ref uint length, StringBuilder applicationUserModelId);
 
         public string DataFilePath
         {
@@ -87,6 +98,26 @@ namespace RDPForms.UI
                 Anchor = AnchorStyles.Left | AnchorStyles.Right,
             };
 
+            _runAtStartupCheckBox = new CheckBox
+            {
+                Text = "Run at startup",
+                AutoSize = true,
+                Anchor = AnchorStyles.Left,
+            };
+            try
+            {
+                using (RegistryKey runKey = Registry.CurrentUser.OpenSubKey(RunKeyPath))
+                {
+                    _initialRunAtStartup = runKey?.GetValue(RunValueName) != null;
+                }
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException || ex is System.Security.SecurityException || ex is IOException)
+            {
+                _runAtStartupCheckBox.Enabled = false;
+                _runAtStartupCheckBox.Text += " (등록 상태를 읽을 수 없음)";
+            }
+            _runAtStartupCheckBox.Checked = _initialRunAtStartup;
+
             Button okButton = new Button { Text = "확인", AutoSize = true, MinimumSize = new Size(80, 0) };
             okButton.Click += OkButton_Click;
             Button cancelButton = new Button { Text = "취소", AutoSize = true, MinimumSize = new Size(80, 0), DialogResult = DialogResult.Cancel };
@@ -114,7 +145,9 @@ namespace RDPForms.UI
             layout.Controls.Add(resolvedLabel, 0, 2);
             layout.Controls.Add(_resolvedPathTextBox, 1, 2);
             layout.SetColumnSpan(_resolvedPathTextBox, 2);
-            layout.Controls.Add(buttons, 0, 3);
+            layout.Controls.Add(_runAtStartupCheckBox, 1, 3);
+            layout.SetColumnSpan(_runAtStartupCheckBox, 2);
+            layout.Controls.Add(buttons, 0, 4);
             layout.SetColumnSpan(buttons, 3);
 
             Controls.Add(layout);
@@ -124,6 +157,54 @@ namespace RDPForms.UI
             UpdateResolvedPath();
             ResumeLayout(false);
             PerformLayout();
+        }
+
+        internal void SaveStartupSetting()
+        {
+            if (_runAtStartupCheckBox.Checked == _initialRunAtStartup)
+            {
+                return;
+            }
+
+            if (_runAtStartupCheckBox.Checked)
+            {
+                string command = GetStartupCommand();
+                using (RegistryKey runKey = Registry.CurrentUser.CreateSubKey(RunKeyPath))
+                {
+                    runKey.SetValue(RunValueName, command, RegistryValueKind.String);
+                }
+            }
+            else
+            {
+                using (RegistryKey runKey = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: true))
+                {
+                    runKey?.DeleteValue(RunValueName, throwOnMissingValue: false);
+                }
+            }
+        }
+
+        static string GetStartupCommand()
+        {
+            if (!UpdateService.IsPackaged)
+            {
+                return "\"" + Application.ExecutablePath + "\"";
+            }
+
+            const int insufficientBuffer = 122;
+            uint length = 0;
+            if (GetCurrentApplicationUserModelId(ref length, null) != insufficientBuffer)
+            {
+                throw new InvalidOperationException("설치된 앱의 Windows ID를 읽을 수 없습니다.");
+            }
+
+            var appId = new StringBuilder((int)length);
+            if (GetCurrentApplicationUserModelId(ref length, appId) != 0)
+            {
+                throw new InvalidOperationException("설치된 앱의 Windows ID를 읽을 수 없습니다.");
+            }
+
+            return "\"" + Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe")
+                + "\" shell:AppsFolder\\" + appId;
         }
 
         string TryResolve(out string error)

@@ -421,6 +421,17 @@ namespace RDPForms
                     Settings.Default.DataFilePath = previous;
                     MessageBox.Show(this, "RDP 목록 파일을 읽지 못해 이전 설정을 유지합니다.\r\n\r\n" + ex.Message,
                         "설정", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                try
+                {
+                    settingsForm.SaveStartupSetting();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "시작 프로그램 설정을 저장하지 못했습니다.\r\n\r\n" + ex.Message,
+                        "설정", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
         }
