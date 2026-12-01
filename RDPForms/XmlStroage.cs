@@ -21,6 +21,9 @@ namespace RDPForms
 
         const string DefaultFileName = "rdpList.xml";
 
+        // Raised after the tree nodes are rebuilt, while the tree is still in BeginUpdate.
+        public event EventHandler TreeReplaced;
+
         public static string UserDataFolder
         {
             get
@@ -102,6 +105,7 @@ namespace RDPForms
             {
                 _treeView.Nodes.Clear();
                 FillTree(selectedElement);
+                TreeReplaced?.Invoke(this, EventArgs.Empty);
             }
             finally
             {

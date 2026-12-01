@@ -38,6 +38,13 @@ namespace RDPForms.UI
             var layout = new TableLayoutPanel { AutoSize = true, ColumnCount = 2, Dock = DockStyle.Fill };
             _name = AddText(layout, "이름", item.Name);
             _host = AddText(layout, "호스트", item.IP);
+            var hostHint = new Label
+            {
+                AutoSize = true,
+                ForeColor = SystemColors.GrayText,
+                Text = "IP, 호스트 이름 또는 접속할 주소를 응답하는 http(s) URL",
+            };
+            layout.Controls.Add(hostHint, 1, layout.RowCount++);
             _user = AddText(layout, "사용자", item.User);
             _group = AddText(layout, "그룹", item.Group);
             _port = AddText(layout, "포트", item.Port.ToString(CultureInfo.InvariantCulture));
@@ -103,6 +110,10 @@ namespace RDPForms.UI
             if (ItemName.Length == 0 || _host.Text.Trim().Length == 0)
             {
                 error = "이름과 호스트를 입력하세요.";
+            }
+            else if (_host.Text.Contains("://") && !HostResolver.IsUrl(_host.Text))
+            {
+                error = "호스트 URL은 http:// 또는 https://로 시작하는 올바른 주소여야 합니다.";
             }
             else if (_nameInUse(ItemName))
             {

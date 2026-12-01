@@ -22,7 +22,7 @@
     <MapFileExtensions>true</MapFileExtensions>
     <ApplicationRevision>0</ApplicationRevision>
     <ApplicationVersion>1.0.0.%2a</ApplicationVersion>
-    <Version>1.0.14</Version>
+    <Version>1.0.15</Version>
     <IsWebBootstrapper>false</IsWebBootstrapper>
     <UseApplicationTrust>false</UseApplicationTrust>
     <BootstrapperEnabled>true</BootstrapperEnabled>
@@ -101,6 +101,7 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Update\UpdateService.cs" />
+    <Compile Include="HostResolver.cs" />
     <Compile Include="XmlStroage.cs" />
     <EmbeddedResource Include="MainForm.resx">
       <DependentUpon>MainForm.cs</DependentUpon>

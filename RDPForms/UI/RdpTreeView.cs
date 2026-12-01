@@ -18,6 +18,7 @@ namespace RDPForms.UI
 
         public RdpTreeView()
         {
+            ShowNodeToolTips = true;
             UpdateIconSize(96);
             _itemMenu.Items.Add("&Open", null, (sender, e) => _rdpService.OpenRDP((RdpItem)_itemMenu.Tag));
             _itemMenu.Items.Add("&Edit", null, (sender, e) => _rdpService.EditRDP((RdpItem)_itemMenu.Tag));
@@ -78,6 +79,47 @@ namespace RDPForms.UI
         public void Initialize(IRdpService rdpService)
         {
             _rdpService = rdpService;
+        }
+
+        public IEnumerable<RdpItem> Items
+        {
+            get { return ItemNodes(Nodes).Select(node => (RdpItem)node.Tag); }
+        }
+
+        // Sets each item node's text and tooltip, touching only nodes whose values changed.
+        public void UpdateItemText(Func<RdpItem, string> itemText, Func<RdpItem, string> toolTip)
+        {
+            foreach (TreeNode node in ItemNodes(Nodes))
+            {
+                RdpItem item = (RdpItem)node.Tag;
+                string text = itemText(item);
+                if (node.Text != text)
+                {
+                    node.Text = text;
+                }
+
+                string tip = toolTip(item) ?? "";
+                if (node.ToolTipText != tip)
+                {
+                    node.ToolTipText = tip;
+                }
+            }
+        }
+
+        static IEnumerable<TreeNode> ItemNodes(TreeNodeCollection nodes)
+        {
+            foreach (TreeNode node in nodes)
+            {
+                if (node.Tag is RdpItem)
+                {
+                    yield return node;
+                }
+
+                foreach (TreeNode child in ItemNodes(node.Nodes))
+                {
+                    yield return child;
+                }
+            }
         }
 
         public void SelectRDPItem(string itemName)

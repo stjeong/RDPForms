@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -23,6 +24,9 @@ namespace RDPForms
     public partial class MainForm : Form, IRdpService
     {
         XmlStroage _stroage = new XmlStroage();
+        readonly HostResolver _hostResolver = new HostResolver();
+        // Items waiting for their host URL before connecting; guards against opening the same item twice.
+        readonly HashSet<string> _resolvingOpens = new HashSet<string>(StringComparer.Ordinal);
         int _rdpInstanceCount = 0;
         bool _isUpdateAvailable;
         CancellationTokenSource _releaseCheckCancellation;
@@ -49,9 +53,96 @@ namespace RDPForms
 
             this.rdpTreeView.Initialize(this);
             this.rdpTreeView.ItemSelected += rdpTreeView_ItemSelected;
+            _stroage.TreeReplaced += (sender, e) => OnTreeReplaced();
 
             UpdateRDPInstanceCount(0);
         }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            base.OnFormClosed(e);
+            _hostResolver.Dispose();
+        }
+
+        #region Host given as URL
+
+        // Tree nodes were rebuilt: show host text and start requests for URLs not requested yet.
+        void OnTreeReplaced()
+        {
+            RefreshHostText();
+            foreach (string url in this.rdpTreeView.Items.Select(item => item.IP)
+                .Where(HostResolver.IsUrl).Select(url => url.Trim()).Distinct())
+            {
+                ResolveInBackground(url);
+            }
+        }
+
+        async void ResolveInBackground(string url)
+        {
+            try
+            {
+                await ResolveHostAsync(url, retryFailed: false);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Host URL request failed ({url}): {ex.Message}");
+            }
+        }
+
+        async Task<string> ResolveHostAsync(string url, bool retryFailed)
+        {
+            Task<string> request = _hostResolver.ResolveAsync(url, retryFailed);
+            RefreshHostText();
+            try
+            {
+                return await request;
+            }
+            finally
+            {
+                RefreshHostText();
+            }
+        }
+
+        void RefreshHostText()
+        {
+            if (IsDisposed || Disposing)
+            {
+                return;
+            }
+
+            this.rdpTreeView.UpdateItemText(ItemText, HostToolTip);
+        }
+
+        // "name(host)" for a fixed host; "name/address" for a host URL so the two are easy to tell apart.
+        string ItemText(RdpItem item)
+        {
+            if (!HostResolver.IsUrl(item.IP))
+            {
+                return $"{item.Name}({item.IP})";
+            }
+
+            switch (_hostResolver.GetState(item.IP, out string address, out _))
+            {
+                case HostState.Resolved: return $"{item.Name}/{address}";
+                case HostState.Failed: return $"{item.Name}/확인 실패";
+                default: return $"{item.Name}/확인 중...";
+            }
+        }
+
+        string HostToolTip(RdpItem item)
+        {
+            if (!HostResolver.IsUrl(item.IP))
+            {
+                return null;
+            }
+
+            string url = item.IP.Trim();
+            return _hostResolver.GetState(url, out _, out string error) == HostState.Failed
+                ? $"호스트 URL: {url}\r\n오류: {error}"
+                : $"호스트 URL: {url}";
+        }
+
+        #endregion
 
         private void rdpTreeView_ItemSelected(object sender, string itemName)
         {
@@ -157,7 +248,52 @@ namespace RDPForms
             return _stroage.GetGroupChild(groupName);
         }
 
-        public void OpenRDP(RdpItem item)
+        public async void OpenRDP(RdpItem item)
+        {
+            if (!HostResolver.IsUrl(item.IP))
+            {
+                ConnectRDP(item, item.IP);
+                return;
+            }
+
+            TabPage existing = GetPageByTitle(item.Name);
+            if (existing != null)
+            {
+                this.tabControl.SelectedTab = existing;
+                return;
+            }
+
+            if (!_resolvingOpens.Add(item.Name))
+            {
+                return; // already waiting for this item's host
+            }
+
+            string server;
+            try
+            {
+                server = await ResolveHostAsync(item.IP, retryFailed: true);
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed)
+                {
+                    MessageBox.Show(this, $"'{item.Name}'의 호스트 URL에서 주소를 받지 못했습니다.\r\n{item.IP.Trim()}\r\n\r\n{ex.GetBaseException().Message}",
+                        "RDP 연결", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                return;
+            }
+            finally
+            {
+                _resolvingOpens.Remove(item.Name);
+            }
+
+            if (!IsDisposed)
+            {
+                ConnectRDP(item, server);
+            }
+        }
+
+        void ConnectRDP(RdpItem item, string server)
         {
             TabPage existing = GetPageByTitle(item.Name);
             if (existing != null)
@@ -202,7 +338,7 @@ namespace RDPForms
                 }
             }
 
-            rdp.Server = item.IP;
+            rdp.Server = server;
             rdp.UserName = item.User;
             rdp.AdvancedSettings9.RDPPort = item.Port;
             rdp.AdvancedSettings2.ClearTextPassword = item.DecryptedPassword;
@@ -532,6 +668,7 @@ namespace RDPForms
                 Settings.Default.DesktopScaleFactor = settingsForm.DesktopScaleFactor;
                 try
                 {
+                    _hostResolver.Clear(); // reloading the list requests host URLs again
                     _stroage.LoadRDPList(this.rdpTreeView);
                     Settings.Default.Save();
                 }
