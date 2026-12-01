@@ -110,7 +110,7 @@ namespace RDPForms
                 return;
             }
 
-            this.rdpTreeView.UpdateItemText(ItemText, HostToolTip);
+            this.rdpTreeView.UpdateItemText(ItemText, ItemToolTip);
         }
 
         // "name(host)" for a fixed host; "name/address" for a host URL so the two are easy to tell apart.
@@ -129,17 +129,19 @@ namespace RDPForms
             }
         }
 
-        string HostToolTip(RdpItem item)
+        // The item's current tree text, followed by the host URL (and its error) for URL hosts.
+        string ItemToolTip(RdpItem item)
         {
+            string text = ItemText(item);
             if (!HostResolver.IsUrl(item.IP))
             {
-                return null;
+                return text;
             }
 
             string url = item.IP.Trim();
             return _hostResolver.GetState(url, out _, out string error) == HostState.Failed
-                ? $"호스트 URL: {url}\r\n오류: {error}"
-                : $"호스트 URL: {url}";
+                ? $"{text}\r\n호스트 URL: {url}\r\n오류: {error}"
+                : $"{text}\r\n호스트 URL: {url}";
         }
 
         #endregion
