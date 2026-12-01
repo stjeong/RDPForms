@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
 using RDPForms.Update;
+using RDPForms.Properties;
 
 namespace RDPForms.UI
 {
@@ -13,6 +14,7 @@ namespace RDPForms.UI
     {
         readonly TextBox _dataFilePathTextBox;
         readonly TextBox _resolvedPathTextBox;
+        readonly ComboBox _desktopScaleComboBox;
         readonly CheckBox _runAtStartupCheckBox;
         readonly bool _initialRunAtStartup;
         const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -26,7 +28,9 @@ namespace RDPForms.UI
             get { return _dataFilePathTextBox.Text.Trim(); }
         }
 
-        public SettingsForm(string dataFilePath)
+        public uint DesktopScaleFactor => Settings.DesktopScaleOptions[_desktopScaleComboBox.SelectedIndex];
+
+        public SettingsForm(string dataFilePath, uint desktopScaleFactor)
         {
             SuspendLayout();
 
@@ -118,11 +122,32 @@ namespace RDPForms.UI
             }
             _runAtStartupCheckBox.Checked = _initialRunAtStartup;
 
+            var scaleLabel = new Label
+            {
+                Text = "원격 DPI 배율(&S):",
+                AutoSize = true,
+                Anchor = AnchorStyles.Left,
+            };
+            _desktopScaleComboBox = new ComboBox
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Anchor = AnchorStyles.Left,
+            };
+            foreach (uint scale in Settings.DesktopScaleOptions)
+            {
+                _desktopScaleComboBox.Items.Add(scale == 0 ? "기본값" : scale + "%");
+            }
+            _desktopScaleComboBox.SelectedIndex = Math.Max(0, Array.IndexOf(Settings.DesktopScaleOptions, desktopScaleFactor));
+
             Button okButton = new Button { Text = "확인", AutoSize = true, MinimumSize = new Size(80, 0) };
             okButton.Click += OkButton_Click;
             Button cancelButton = new Button { Text = "취소", AutoSize = true, MinimumSize = new Size(80, 0), DialogResult = DialogResult.Cancel };
             Button defaultButton = new Button { Text = "기본값(&D)", AutoSize = true, MinimumSize = new Size(80, 0) };
-            defaultButton.Click += (s, e) => _dataFilePathTextBox.Text = "";
+            defaultButton.Click += (s, e) =>
+            {
+                _dataFilePathTextBox.Text = "";
+                _desktopScaleComboBox.SelectedIndex = 0;
+            };
 
             FlowLayoutPanel buttons = new FlowLayoutPanel
             {
@@ -145,9 +170,11 @@ namespace RDPForms.UI
             layout.Controls.Add(resolvedLabel, 0, 2);
             layout.Controls.Add(_resolvedPathTextBox, 1, 2);
             layout.SetColumnSpan(_resolvedPathTextBox, 2);
-            layout.Controls.Add(_runAtStartupCheckBox, 1, 3);
+            layout.Controls.Add(scaleLabel, 0, 3);
+            layout.Controls.Add(_desktopScaleComboBox, 1, 3);
+            layout.Controls.Add(_runAtStartupCheckBox, 1, 4);
             layout.SetColumnSpan(_runAtStartupCheckBox, 2);
-            layout.Controls.Add(buttons, 0, 4);
+            layout.Controls.Add(buttons, 0, 5);
             layout.SetColumnSpan(buttons, 3);
 
             Controls.Add(layout);

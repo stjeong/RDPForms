@@ -8,6 +8,15 @@ namespace RDPForms.Properties
     partial class Settings
     {
         private static readonly Size MinimumWindowSize = new Size(600, 400);
+        internal static readonly uint[] DesktopScaleOptions = { 0, 100, 125, 150, 175, 200, 250, 300, 400, 500 };
+
+        [UserScopedSetting]
+        [DefaultSettingValue("0")]
+        public uint DesktopScaleFactor
+        {
+            get { return (uint)this[nameof(DesktopScaleFactor)]; }
+            set { this[nameof(DesktopScaleFactor)] = value; }
+        }
 
         [UserScopedSetting]
         [DefaultSettingValue("False")]

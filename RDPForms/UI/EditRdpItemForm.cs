@@ -14,7 +14,6 @@ namespace RDPForms.UI
         readonly TextBox _user;
         readonly TextBox _group;
         readonly TextBox _port;
-        readonly ComboBox _scale;
         readonly ComboBox _drive;
         readonly TextBox _sharedDrives;
         readonly CheckBox _printer;
@@ -42,16 +41,6 @@ namespace RDPForms.UI
             _user = AddText(layout, "사용자", item.User);
             _group = AddText(layout, "그룹", item.Group);
             _port = AddText(layout, "포트", item.Port.ToString(CultureInfo.InvariantCulture));
-            _scale = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
-            _scale.Items.Add("기본값");
-            foreach (uint scale in RdpItem.DesktopScaleOptions)
-            {
-                _scale.Items.Add(scale + "%");
-            }
-            _scale.SelectedIndex = item.DesktopScaleFactor.HasValue
-                ? Array.IndexOf(RdpItem.DesktopScaleOptions, item.DesktopScaleFactor.Value) + 1 : 0;
-            AddRow(layout, "원격 DPI 배율", _scale);
-
             _drive = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
             _drive.Items.AddRange(new object[] { "목록 기본값", "모든 드라이브", "지정한 드라이브만" });
             _drive.SelectedIndex = !item.SourceElement.HasAttribute("drive") ? 0 : item.RedirectDrives ? 1 : 2;
@@ -141,9 +130,6 @@ namespace RDPForms.UI
             element.SetAttribute("group", _group.Text.Trim());
             int port = int.Parse(_port.Text);
             SetOptionalAttribute(element, "port", port == 3389 ? "" : port.ToString(CultureInfo.InvariantCulture));
-            string scale = _scale.SelectedIndex == 0 ? "" :
-                RdpItem.DesktopScaleOptions[_scale.SelectedIndex - 1].ToString(CultureInfo.InvariantCulture);
-            SetOptionalAttribute(element, "desktopScaleFactor", scale);
             SetOptionalAttribute(element, "drive", _drive.SelectedIndex == 0 ? "" : _drive.SelectedIndex == 1 ? "true" : "false");
             SetOptionalAttribute(element, "sharedDrives", _sharedDrives.Text.Trim());
             SetOptionalAttribute(element, "printer", _printer.Checked ? "true" : "");

@@ -127,12 +127,13 @@ namespace RDPForms
 
             rdp.Show();
 
-            if (item.DesktopScaleFactor.HasValue)
+            uint desktopScaleFactor = Settings.Default.DesktopScaleFactor;
+            if (desktopScaleFactor != 0 && Array.IndexOf(Settings.DesktopScaleOptions, desktopScaleFactor) >= 0)
             {
                 try
                 {
                     var displaySettings = (IMsRdpExtendedSettings)rdp.GetOcx();
-                    displaySettings.set_Property("DesktopScaleFactor", item.DesktopScaleFactor.Value);
+                    displaySettings.set_Property("DesktopScaleFactor", desktopScaleFactor);
                     displaySettings.set_Property("DeviceScaleFactor", 100u);
                 }
                 catch (Exception ex) when (ex is COMException || ex is InvalidCastException)
@@ -463,7 +464,7 @@ namespace RDPForms
 
         private void settingsSToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            using (SettingsForm settingsForm = new SettingsForm(Settings.Default.DataFilePath))
+            using (SettingsForm settingsForm = new SettingsForm(Settings.Default.DataFilePath, Settings.Default.DesktopScaleFactor))
             {
                 if (settingsForm.ShowDialog(this) != DialogResult.OK)
                 {
@@ -471,7 +472,9 @@ namespace RDPForms
                 }
 
                 string previous = Settings.Default.DataFilePath;
+                uint previousScale = Settings.Default.DesktopScaleFactor;
                 Settings.Default.DataFilePath = settingsForm.DataFilePath;
+                Settings.Default.DesktopScaleFactor = settingsForm.DesktopScaleFactor;
                 try
                 {
                     _stroage.LoadRDPList(this.rdpTreeView);
@@ -480,6 +483,7 @@ namespace RDPForms
                 catch (Exception ex)
                 {
                     Settings.Default.DataFilePath = previous;
+                    Settings.Default.DesktopScaleFactor = previousScale;
                     MessageBox.Show(this, "RDP 목록 파일을 읽지 못해 이전 설정을 유지합니다.\r\n\r\n" + ex.Message,
                         "설정", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
