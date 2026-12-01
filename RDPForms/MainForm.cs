@@ -3,13 +3,18 @@ using MSTSCLib;
 using RDPForms.Entity;
 using RDPForms.Properties;
 using RDPForms.UI;
+using RDPForms.Update;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Net.Http;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Runtime.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml;
 
@@ -19,6 +24,8 @@ namespace RDPForms
     {
         XmlStroage _stroage = new XmlStroage();
         int _rdpInstanceCount = 0;
+        bool _isUpdateAvailable;
+        CancellationTokenSource _releaseCheckCancellation;
         private TabPage tabDragSource;
         private Rectangle tabDragThreshold;
         public static readonly string Version = typeof(MainForm).Assembly
@@ -56,6 +63,55 @@ namespace RDPForms
             Settings.Default.LoadPosition(this);
             this.rdpTreeView.UpdateIconSize(this.DeviceDpi);
             _stroage.LoadRDPList(this.rdpTreeView);
+        }
+
+        protected override async void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            if (IsDisposed || DesignMode)
+            {
+                return;
+            }
+
+            using (var cancellation = new CancellationTokenSource())
+            {
+                _releaseCheckCancellation = cancellation;
+                CancellationToken token = cancellation.Token;
+                try
+                {
+                    using (var service = new UpdateService())
+                    {
+                        while (!token.IsCancellationRequested)
+                        {
+                            try
+                            {
+                                GitHubRelease release = await service.GetLatestReleaseAsync(token);
+                                token.ThrowIfCancellationRequested();
+
+                                var latest = release?.Version;
+                                var current = UpdateService.CurrentVersion;
+                                _isUpdateAvailable = latest != null && current != null && latest > current;
+                                UpdateWindowTitle();
+                            }
+                            catch (Exception ex) when (!token.IsCancellationRequested &&
+                                (ex is HttpRequestException || ex is IOException ||
+                                 ex is SerializationException || ex is OperationCanceledException))
+                            {
+                                Debug.WriteLine("GitHub release check failed: " + ex.Message);
+                            }
+
+                            await Task.Delay(TimeSpan.FromDays(1), token);
+                        }
+                    }
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                }
+                finally
+                {
+                    _releaseCheckCancellation = null;
+                }
+            }
         }
 
         protected override void OnDpiChanged(DpiChangedEventArgs e)
@@ -417,15 +473,14 @@ namespace RDPForms
         private void UpdateRDPInstanceCount(int updated)
         {
             this._rdpInstanceCount += updated;
+            UpdateWindowTitle();
+        }
 
-            if (this._rdpInstanceCount == 0)
-            {
-                this.Text = $"RDPForms({Environment.MachineName}) (ver {Version})";
-            }
-            else
-            {
-                this.Text = $"RDPForms({Environment.MachineName}): {this._rdpInstanceCount} (ver {Version})";
-            }
+        private void UpdateWindowTitle()
+        {
+            string connections = _rdpInstanceCount == 0 ? "" : $": {_rdpInstanceCount}";
+            string updateNotice = _isUpdateAvailable ? " — 최신 버전이 있습니다" : "";
+            Text = $"RDPForms({Environment.MachineName}){connections} (ver {Version}){updateNotice}";
         }
 
         private void RemoveRdpFromTab(TabPage page, AxMsRdpClient9NotSafeForScripting rdp)
