@@ -23,6 +23,10 @@ namespace RDPForms.Entity
         public string SharedDrives;
         public bool RedirectPrinters;
         public string Plugins;
+        public uint? DesktopScaleFactor;
+        internal XmlElement SourceElement;
+
+        internal static readonly uint[] DesktopScaleOptions = { 100, 125, 150, 175, 200, 250, 300, 400, 500 };
 
         readonly byte[] entropy = { 0xbc, 0xc9, 0xa3, 0x53, 0xb2, 0x36 };
         public string DecryptedPassword
@@ -68,6 +72,7 @@ namespace RDPForms.Entity
         public static RdpItem FromXml(string defaultSharedDrive, XmlNode node)
         {
             RdpItem item = new RdpItem();
+            item.SourceElement = (XmlElement)node;
 
             item.Name = node.Attributes.GetNamedItem("name").InnerText;
             item.IP = node.Attributes.GetNamedItem("ip").InnerText;
@@ -75,6 +80,11 @@ namespace RDPForms.Entity
             item.Password = node.Attributes.GetNamedItem("password").InnerText;
             item.Group = node.Attributes.GetNamedItem("group").InnerText;
             item.SharedDrives = node.Attributes.GetNamedItem("sharedDrives")?.InnerText;
+            if (uint.TryParse(item.SourceElement.GetAttribute("desktopScaleFactor"), out uint scale)
+                && Array.IndexOf(DesktopScaleOptions, scale) >= 0)
+            {
+                item.DesktopScaleFactor = scale;
+            }
             
             item.Port = 3389;
             XmlNode portNode = node.Attributes.GetNamedItem("port");

@@ -14,10 +14,14 @@ namespace RDPForms.UI
     {
         public event EventHandler<string> ItemSelected;
         IRdpService _rdpService;
+        readonly ContextMenuStrip _itemMenu = new ContextMenuStrip();
 
         public RdpTreeView()
         {
             UpdateIconSize(96);
+            _itemMenu.Items.Add("&Open", null, (sender, e) => _rdpService.OpenRDP((RdpItem)_itemMenu.Tag));
+            _itemMenu.Items.Add("&Edit", null, (sender, e) => _rdpService.EditRDP((RdpItem)_itemMenu.Tag));
+            _itemMenu.Items.Add("&Delete", null, (sender, e) => _rdpService.DeleteRDP((RdpItem)_itemMenu.Tag));
         }
 
         internal void UpdateIconSize(int dpi)
@@ -42,6 +46,7 @@ namespace RDPForms.UI
         {
             if (disposing)
             {
+                _itemMenu.Dispose();
                 ImageList images = this.ImageList;
                 this.ImageList = null;
                 images?.Dispose();
@@ -135,6 +140,14 @@ namespace RDPForms.UI
                     cm.Show(this, e.Location);
                 }
 
+                return;
+            }
+
+            if (e.Button == MouseButtons.Right && _rdpService != null)
+            {
+                SelectedNode = e.Node;
+                _itemMenu.Tag = item;
+                _itemMenu.Show(this, e.Location);
                 return;
             }
 

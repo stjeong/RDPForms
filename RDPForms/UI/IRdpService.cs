@@ -10,6 +10,8 @@ namespace RDPForms.UI
     public interface IRdpService
     {
         void OpenRDP(RdpItem rdpItem);
+        void EditRDP(RdpItem rdpItem);
+        void DeleteRDP(RdpItem rdpItem);
         RdpItem[] GetGroupChild(string folderName);
     }
 }

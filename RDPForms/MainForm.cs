@@ -9,6 +9,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using System.Xml;
 
@@ -81,6 +82,11 @@ namespace RDPForms
 
         private void treeView_NodeMouseDoubleClick(object sender, TreeNodeMouseClickEventArgs e)
         {
+            if (e.Button != MouseButtons.Left)
+            {
+                return;
+            }
+
             RdpItem item = RdpItem.FromTreeNode(e.Node);
             if (item == null)
             {
@@ -97,8 +103,10 @@ namespace RDPForms
 
         public void OpenRDP(RdpItem item)
         {
-            if (GetPageByTitle(item.Name) != null)
+            TabPage existing = GetPageByTitle(item.Name);
+            if (existing != null)
             {
+                this.tabControl.SelectedTab = existing;
                 return;
             }
 
@@ -118,6 +126,24 @@ namespace RDPForms
             rdp.Dock = DockStyle.Fill;
 
             rdp.Show();
+
+            if (item.DesktopScaleFactor.HasValue)
+            {
+                try
+                {
+                    var displaySettings = (IMsRdpExtendedSettings)rdp.GetOcx();
+                    displaySettings.set_Property("DesktopScaleFactor", item.DesktopScaleFactor.Value);
+                    displaySettings.set_Property("DeviceScaleFactor", 100u);
+                }
+                catch (Exception ex) when (ex is COMException || ex is InvalidCastException)
+                {
+                    this.tabControl.TabPages.Remove(tabPage);
+                    tabPage.Dispose();
+                    MessageBox.Show(this, "원격 DPI 배율을 설정할 수 없습니다.\r\n" + ex.Message,
+                        "RDP 연결", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+            }
 
             rdp.Server = item.IP;
             rdp.UserName = item.User;
@@ -195,6 +221,41 @@ namespace RDPForms
             rdp.Connect();
 
             UpdateRDPInstanceCount(1);
+        }
+
+        public void EditRDP(RdpItem item)
+        {
+            using (var dialog = new EditRdpItemForm(item, name => name != item.Name &&
+                (_stroage.HasOtherItemNamed(item, name) || GetPageByTitle(name) != null)))
+            {
+                if (dialog.ShowDialog(this) == DialogResult.OK)
+                {
+                    SaveRdpItemChange(item, dialog.ApplyTo);
+                }
+            }
+        }
+
+        public void DeleteRDP(RdpItem item)
+        {
+            if (MessageBox.Show(this, $"'{item.Name}' 연결을 목록에서 삭제할까요?", "RDP 연결 삭제",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes)
+            {
+                SaveRdpItemChange(item, element => element.ParentNode.RemoveChild(element));
+            }
+        }
+
+        void SaveRdpItemChange(RdpItem item, Action<XmlElement> change)
+        {
+            try
+            {
+                _stroage.SaveItemChange(item, change);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException ||
+                ex is InvalidOperationException || ex is XmlException)
+            {
+                MessageBox.Show(this, "RDP 목록 변경을 저장하지 못했습니다.\r\n" + ex.Message,
+                    "RDP 목록", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         private bool ContainDrive(string sharedDrives, string name)

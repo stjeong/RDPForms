@@ -16,6 +16,8 @@ namespace RDPForms
     {
         XmlDocument _xmlDoc;
         TreeView _treeView;
+        string _loadedPath;
+        byte[] _loadedContent;
 
         const string DefaultFileName = "rdpList.xml";
 
@@ -79,16 +81,27 @@ namespace RDPForms
             string path = XmlFilePath;
             EnsureDataFile(path);
 
-            XmlDocument xmlDoc = new XmlDocument();
-            xmlDoc.Load(path);
+            byte[] content = File.ReadAllBytes(path);
+            var xmlDoc = new XmlDocument { PreserveWhitespace = true };
+            using (var stream = new MemoryStream(content))
+            {
+                xmlDoc.Load(stream);
+            }
 
             _treeView = treeView;
-            _xmlDoc = xmlDoc;
+            ReplaceTree(xmlDoc);
+            _loadedPath = path;
+            _loadedContent = content;
+        }
+
+        void ReplaceTree(XmlDocument document, XmlElement selectedElement = null)
+        {
+            _xmlDoc = document;
             _treeView.BeginUpdate();
             try
             {
                 _treeView.Nodes.Clear();
-                FillTree();
+                FillTree(selectedElement);
             }
             finally
             {
@@ -96,9 +109,48 @@ namespace RDPForms
             }
         }
 
-        void FillTree()
+        internal void SaveItemChange(RdpItem item, Action<XmlElement> change)
         {
+            var elements = _xmlDoc.SelectNodes("/rdp/item").Cast<XmlElement>().ToList();
+            int index = elements.IndexOf(item.SourceElement);
+            if (index < 0)
+            {
+                throw new InvalidOperationException("선택한 연결이 현재 목록에 없습니다.");
+            }
 
+            var updated = (XmlDocument)_xmlDoc.CloneNode(true);
+            var element = (XmlElement)updated.SelectNodes("/rdp/item")[index];
+            change(element);
+
+            string tempPath = Path.Combine(Path.GetDirectoryName(_loadedPath), Guid.NewGuid().ToString("N") + ".tmp");
+            try
+            {
+                updated.Save(tempPath);
+                byte[] newContent = File.ReadAllBytes(tempPath);
+                if (!File.ReadAllBytes(_loadedPath).SequenceEqual(_loadedContent))
+                {
+                    throw new IOException("목록 파일이 외부에서 변경되었습니다. 설정에서 목록을 다시 불러온 뒤 시도하세요.");
+                }
+
+                File.Replace(tempPath, _loadedPath, null);
+                _loadedContent = newContent;
+            }
+            finally
+            {
+                File.Delete(tempPath);
+            }
+
+            ReplaceTree(updated, element);
+        }
+
+        internal bool HasOtherItemNamed(RdpItem item, string name)
+        {
+            return _xmlDoc.SelectNodes("/rdp/item").Cast<XmlElement>().Any(element =>
+                element != item.SourceElement && element.GetAttribute("name") == name);
+        }
+
+        void FillTree(XmlElement selectedElement)
+        {
             var rootNode = _xmlDoc.SelectSingleNode("/rdp");
             string defaultSharedDrive = rootNode.Attributes.GetNamedItem("defaultSharedDrive")?.InnerText;
 
@@ -109,6 +161,10 @@ namespace RDPForms
             {
                 TreeNode item = RdpItem.TreeNodeFromXml(defaultSharedDrive, node);
                 groups[(item.Tag as RdpItem).Group].Nodes.Add(item);
+                if (node == selectedElement)
+                {
+                    _treeView.SelectedNode = item;
+                }
             }
 
             _treeView.HideSelection = false;
