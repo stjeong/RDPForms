@@ -706,6 +706,8 @@ namespace RDPForms
 
             if (exitRequested)
             {
+                // Program.Main launches the update once the windows have closed; the watchdog covers a stalled close.
+                UpdateService.StartExitWatchdog();
                 Close();
             }
         }

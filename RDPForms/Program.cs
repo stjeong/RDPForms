@@ -19,6 +19,12 @@ namespace RDPForms
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new MainForm());
+
+            // An update closed the app: start the new version (or installer) after this process has fully exited.
+            if (Update.UpdateService.HasPendingLaunch)
+            {
+                Update.UpdateService.ExitAndLaunchPending();
+            }
         }
     }
 }

@@ -216,9 +216,92 @@ namespace RDPForms.Update
             }
         }
 
-        public static void LaunchInstaller(string msixPath)
+        #endregion
+
+        #region Launch after exit
+
+        // How long closing the windows may take before the process is ended anyway
+        // (tearing down an open RDP session can stall the UI thread).
+        static readonly TimeSpan ExitWatchdogDelay = TimeSpan.FromSeconds(15);
+
+        // The program to start once this process has fully exited: the updated exe or the MSIX installer.
+        static ProcessStartInfo _pendingLaunch;
+        static int _exitStarted;
+
+        public static bool HasPendingLaunch => _pendingLaunch != null;
+
+        public static void ScheduleRestart()
         {
-            Process.Start(new ProcessStartInfo(msixPath) { UseShellExecute = true });
+            _pendingLaunch = new ProcessStartInfo(Path.Combine(AppDirectory, "RDPForms.exe"), AfterUpdateArgument)
+            {
+                WorkingDirectory = AppDirectory,
+            };
+        }
+
+        public static void ScheduleInstaller(string msixPath)
+        {
+            _pendingLaunch = new ProcessStartInfo(msixPath) { WorkingDirectory = Path.GetDirectoryName(msixPath) };
+        }
+
+        // Ends the process after ExitWatchdogDelay if closing the windows has not finished by then.
+        public static void StartExitWatchdog()
+        {
+            new Thread(() =>
+            {
+                Thread.Sleep(ExitWatchdogDelay);
+                ExitAndLaunchPending();
+            })
+            { IsBackground = true, Name = "Update exit watchdog" }.Start();
+        }
+
+        // Hands the pending launch to a hidden waiter that starts it once this process is gone, then ends this process.
+        // Called by Program.Main after the windows have closed, or by the watchdog; only the first call acts.
+        public static void ExitAndLaunchPending()
+        {
+            if (Interlocked.Exchange(ref _exitStarted, 1) == 0 && _pendingLaunch != null)
+            {
+                try
+                {
+                    StartWaiter(_pendingLaunch, Process.GetCurrentProcess().Id);
+                }
+                catch (Exception ex) when (ex is Win32Exception || ex is FileNotFoundException || ex is InvalidOperationException)
+                {
+                    // No PowerShell: start it directly. The restarted exe waits for this process itself.
+                    ProcessStartInfo direct = _pendingLaunch;
+                    if (direct.Arguments == AfterUpdateArgument)
+                    {
+                        direct.Arguments += " " + Process.GetCurrentProcess().Id;
+                    }
+                    direct.UseShellExecute = true;
+                    Process.Start(direct);
+                }
+            }
+
+            Environment.Exit(0);
+        }
+
+        static void StartWaiter(ProcessStartInfo launch, int pid)
+        {
+            string arguments = string.IsNullOrEmpty(launch.Arguments) ? "" : $" -ArgumentList {Quote(launch.Arguments)}";
+            string script =
+                "$ErrorActionPreference = 'SilentlyContinue'\n" +
+                $"Wait-Process -Id {pid}\n" +
+                $"Start-Process -FilePath {Quote(launch.FileName)}{arguments} -WorkingDirectory {Quote(launch.WorkingDirectory)}\n";
+            string encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script));
+
+            string powershell = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
+            Process.Start(new ProcessStartInfo(powershell, "-NoProfile -NonInteractive -EncodedCommand " + encoded)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WorkingDirectory = Path.GetTempPath(),
+            }).Dispose();
+        }
+
+        // PowerShell single-quoted string literal.
+        static string Quote(string value)
+        {
+            return "'" + (value ?? "").Replace("'", "''") + "'";
         }
 
         #endregion
@@ -304,18 +387,8 @@ namespace RDPForms.Update
             }
         }
 
-        public static void RestartAfterZipUpdate()
-        {
-            string exe = Path.Combine(AppDirectory, "RDPForms.exe");
-            Process.Start(new ProcessStartInfo(exe, $"{AfterUpdateArgument} {Process.GetCurrentProcess().Id}")
-            {
-                UseShellExecute = false,
-                WorkingDirectory = AppDirectory,
-            });
-        }
-
-        // Called at startup. When restarted by an update, waits for the previous instance to exit
-        // and removes the backed-up files and the downloaded update.
+        // Called at startup after a zip update: removes the backed-up files and the downloaded update.
+        // Versions up to 1.0.16 start the new exe before exiting and pass their process id; wait for it then.
         public static void CompleteZipUpdate(string[] args)
         {
             int index = Array.IndexOf(args, AfterUpdateArgument);
@@ -330,7 +403,7 @@ namespace RDPForms.Update
                 {
                     using (Process previous = Process.GetProcessById(pid))
                     {
-                        previous.WaitForExit(15000);
+                        previous.WaitForExit(60000);
                     }
                 }
                 catch (ArgumentException) { } // already exited

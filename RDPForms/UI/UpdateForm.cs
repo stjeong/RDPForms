@@ -312,7 +312,7 @@ namespace RDPForms.UI
                 _installing = false;
             }
 
-            UpdateService.RestartAfterZipUpdate();
+            UpdateService.ScheduleRestart();
             ExitRequested = true;
             Close();
         }
@@ -358,10 +358,10 @@ namespace RDPForms.UI
             string msixPath = await DownloadAsync(msix);
 
             MessageBox.Show(this,
-                "설치 프로그램을 시작하고 RDPForms를 종료합니다.\r\n설치 창에서 [업데이트]를 눌러 주세요.",
+                "RDPForms를 종료한 뒤 설치 프로그램을 시작합니다.\r\n설치 창에서 [업데이트]를 눌러 주세요.",
                 Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-            UpdateService.LaunchInstaller(msixPath);
+            UpdateService.ScheduleInstaller(msixPath);
             ExitRequested = true;
             Close();
         }
