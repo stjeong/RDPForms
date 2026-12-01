@@ -66,7 +66,8 @@ $msbuild = & $vswhere -latest -requires Microsoft.Component.MSBuild -find 'MSBui
 if (-not $msbuild) { throw 'MSBuild not found' }
 
 $sln = Join-Path $root 'RDPForms.sln'
-Invoke-Native $msbuild @($sln, '-t:restore', '-p:RestorePackagesConfig=true', '-nologo', '-v:m')
+# Visual Studio's MSBuild, not `dotnet build`: the COM references (MSTSCLib, AxMSTSCLib) need it.
+Invoke-Native $msbuild @($sln, '-t:restore', '-nologo', '-v:m')
 Invoke-Native $msbuild @($sln, '-t:Rebuild', '-p:Configuration=Release', '-m', '-nologo', '-v:m')
 
 # --- Stage -----------------------------------------------------------------
@@ -75,11 +76,24 @@ $appDir = Join-Path $work 'app'
 Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $appDir | Out-Null
 
-$appBin = Join-Path $root 'RDPForms\bin\Release'
-$toolBin = Join-Path $root 'DPAPIEncrypt\bin\Release'
-Copy-Item (Join-Path $appBin '*') $appDir -Include 'RDPForms.exe', 'RDPForms.exe.config', '*.dll', 'rdpList.xml'
-Copy-Item (Join-Path $toolBin '*') $appDir -Include 'DPAPIEncrypt.exe', 'DPAPIEncrypt.exe.config'
-foreach ($required in 'RDPForms.exe', 'Interop.MSTSCLib.dll', 'AxInterop.MSTSCLib.dll', 'CredentialManagement.dll', 'DPAPIEncrypt.exe') {
+$appBin = Join-Path $root 'RDPForms\bin\Release\net9.0-windows'
+$toolBin = Join-Path $root 'DPAPIEncrypt\bin\Release\net9.0-windows'
+
+# Both builds go into one folder (framework-dependent .NET 9: exe host, dll, runtimeconfig, deps, references).
+# DPAPIEncrypt's files that RDPForms already ships (ProtectedData) are the same and are not copied twice.
+function Copy-BuildOutput([string] $from) {
+    Get-ChildItem $from -Recurse -File | Where-Object { $_.Extension -ne '.pdb' } | ForEach-Object {
+        $target = Join-Path $appDir $_.FullName.Substring($from.Length).TrimStart('\')
+        if (-not (Test-Path $target)) {
+            New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
+            Copy-Item $_.FullName $target
+        }
+    }
+}
+Copy-BuildOutput $appBin
+Copy-BuildOutput $toolBin
+foreach ($required in 'RDPForms.exe', 'RDPForms.dll', 'RDPForms.runtimeconfig.json', 'Interop.MSTSCLib.dll',
+        'AxInterop.MSTSCLib.dll', 'CredentialManagement.dll', 'DPAPIEncrypt.exe', 'DPAPIEncrypt.dll') {
     if (-not (Test-Path (Join-Path $appDir $required))) { throw "Build output is missing $required" }
 }
 

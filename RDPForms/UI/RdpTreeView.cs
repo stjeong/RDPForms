@@ -176,9 +176,10 @@ namespace RDPForms.UI
             {
                 if (e.Button == MouseButtons.Right)
                 {
-                    ContextMenu cm = new ContextMenu();
-                    cm.Tag = e.Node.Text;
-                    cm.MenuItems.Add(new MenuItem("Open _All", openAllClick));
+                    ContextMenuStrip cm = new ContextMenuStrip { Tag = e.Node.Text };
+                    cm.Items.Add("Open _All", null, openAllClick);
+                    // Dispose after the clicked item's handler has run.
+                    cm.Closed += (s, args) => BeginInvoke((Action)cm.Dispose);
                     cm.Show(this, e.Location);
                 }
 
@@ -198,9 +199,11 @@ namespace RDPForms.UI
 
         private void openAllClick(object sender, EventArgs e)
         {
-            MenuItem menu = sender as MenuItem;
-            Menu parent = menu.Parent;
-            string groupName = parent.Tag as string;
+            string groupName = (sender as ToolStripItem)?.Owner?.Tag as string;
+            if (groupName == null)
+            {
+                return;
+            }
 
             foreach (RdpItem item in _rdpService.GetGroupChild(groupName))
             {

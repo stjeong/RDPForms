@@ -174,7 +174,7 @@ namespace RDPForms.Update
 
         public static bool IsCertificateTrusted(string cerPath)
         {
-            using (X509Certificate2 certificate = new X509Certificate2(cerPath))
+            using (X509Certificate2 certificate = X509CertificateLoader.LoadCertificateFromFile(cerPath))
             {
                 foreach (StoreName storeName in new[] { StoreName.TrustedPeople, StoreName.Root })
                 {

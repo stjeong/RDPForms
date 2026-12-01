@@ -16,8 +16,8 @@ namespace RDPForms
         {
             Update.UpdateService.CompleteZipUpdate(args);
 
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
+            // PerMonitorV2, visual styles and text rendering, as set in RDPForms.csproj
+            ApplicationConfiguration.Initialize();
             Application.Run(new MainForm());
 
             // An update closed the app: start the new version (or installer) after this process has fully exited.

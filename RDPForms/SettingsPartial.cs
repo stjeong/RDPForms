@@ -1,7 +1,13 @@
 ﻿using System;
+using System.ComponentModel;
 using System.Configuration;
+using System.Diagnostics;
 using System.Drawing;
+using System.IO;
+using System.Linq;
 using System.Windows.Forms;
+using System.Xml;
+using System.Xml.Linq;
 
 namespace RDPForms.Properties
 {
@@ -35,11 +41,25 @@ namespace RDPForms.Properties
             set { this[nameof(UpgradeRequired)] = value; }
         }
 
+        // Set once the .NET Framework build's settings were looked for; Upgrade() carries it to later versions.
+        [UserScopedSetting]
+        [DefaultSettingValue("False")]
+        public bool LegacySettingsImported
+        {
+            get { return (bool)this[nameof(LegacySettingsImported)]; }
+            set { this[nameof(LegacySettingsImported)] = value; }
+        }
+
         public void LoadPosition(MainForm mainForm)
         {
             if (UpgradeRequired)
             {
                 Upgrade();
+                if (!LegacySettingsImported)
+                {
+                    ImportLegacySettings();
+                    LegacySettingsImported = true;
+                }
                 UpgradeRequired = false;
                 Save();
             }
@@ -66,6 +86,61 @@ namespace RDPForms.Properties
             if (maxDistance >= splitter.Panel1MinSize)
             {
                 splitter.SplitterDistance = Math.Max(splitter.Panel1MinSize, Math.Min(SplitX, maxDistance));
+            }
+        }
+
+        // The .NET Framework builds (up to 1.0.17) kept user.config under
+        // %LOCALAPPDATA%\RDPForms\RDPForms.exe_Url_<hash>\<version>\. The hash came from the exe's location in a way
+        // .NET cannot reproduce, so the most recently written one is taken: the install that was in use last.
+        void ImportLegacySettings()
+        {
+            try
+            {
+                string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RDPForms");
+                if (!Directory.Exists(root))
+                {
+                    return;
+                }
+
+                string current = Path.GetFullPath(
+                    ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.PerUserRoamingAndLocal).FilePath);
+                FileInfo latest = Directory.GetDirectories(root, "RDPForms.exe_Url_*")
+                    .SelectMany(dir => Directory.GetFiles(dir, "user.config", SearchOption.AllDirectories))
+                    .Where(file => !string.Equals(Path.GetFullPath(file), current, StringComparison.OrdinalIgnoreCase))
+                    .Select(file => new FileInfo(file))
+                    .OrderByDescending(file => file.LastWriteTimeUtc)
+                    .FirstOrDefault();
+                XElement section = latest == null ? null
+                    : XDocument.Load(latest.FullName).Root?.Element("userSettings")?.Element("RDPForms.Properties.Settings");
+                if (section == null)
+                {
+                    return;
+                }
+
+                foreach (XElement setting in section.Elements("setting"))
+                {
+                    string name = (string)setting.Attribute("name");
+                    SettingsProperty property = name == null ? null : Properties[name];
+                    if (property == null || name == nameof(UpgradeRequired) || name == nameof(LegacySettingsImported))
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        this[name] = TypeDescriptor.GetConverter(property.PropertyType)
+                            .ConvertFromInvariantString((string)setting.Element("value") ?? "");
+                    }
+                    catch (Exception ex) when (ex is FormatException || ex is NotSupportedException || ex is ArgumentException)
+                    {
+                        Debug.WriteLine($"Legacy setting {name} skipped: {ex.Message}");
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException ||
+                ex is XmlException || ex is ConfigurationErrorsException)
+            {
+                Debug.WriteLine("Legacy settings import failed: " + ex.Message);
             }
         }
 

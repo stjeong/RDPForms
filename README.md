@@ -3,7 +3,7 @@
 여러 대의 원격 데스크톱(RDP) 연결을 **한 창의 탭**으로 관리하는 Windows 데스크톱 프로그램입니다.
 접속할 컴퓨터 목록을 XML 파일 하나에 그룹별로 정리해 두고, 트리에서 더블 클릭하면 바로 탭으로 연결됩니다.
 
-- WinForms / .NET Framework 4.8
+- WinForms / .NET 9
 - Windows 기본 원격 데스크톱 ActiveX 컨트롤(`mstscax.dll`) 사용
 
 ## 주요 기능
@@ -90,22 +90,23 @@
 ## 요구 사항
 
 - Windows 10/11
-- .NET Framework 4.8
-- 빌드할 때: Visual Studio (.NET 데스크톱 개발 워크로드)
+- [.NET 9 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/9.0) (x64)
+  - 설치돼 있지 않으면 프로그램을 처음 실행할 때 Windows가 내려받기 안내 창을 띄웁니다.
+- 빌드할 때: Visual Studio 2022 17.12 이상(.NET 데스크톱 개발 워크로드)과 .NET 9 SDK
+
+1.0.17 이하(.NET Framework 4.8)에서 업데이트하면, 처음 실행할 때 이전 버전의 설정(접속 목록 파일 위치, 창 위치와 크기 등)을 가져옵니다. 이전 버전을 여러 폴더에 설치해 썼다면 가장 최근에 쓴 설치의 설정을 가져옵니다.
 
 ## 빌드
 
 1. `RDPForms.sln`을 Visual Studio로 엽니다.
-2. NuGet 패키지(`CredentialManagement`)를 복원합니다.
-3. 빌드합니다.
+2. 빌드합니다. NuGet 패키지는 빌드할 때 자동으로 복원됩니다.
 
-원격 데스크톱 컨트롤은 COM 참조(`MSTSCLib`, `AxMSTSCLib`)로 연결되고, 빌드할 때 시스템의 `mstscax.dll`에서 interop 어셈블리가 생성됩니다.
+원격 데스크톱 컨트롤은 COM 참조(`MSTSCLib`, `AxMSTSCLib`)로 연결되고, 빌드할 때 시스템의 `mstscax.dll`에서 interop 어셈블리가 생성됩니다. COM 참조 때문에 `dotnet build`로는 빌드되지 않으며, Visual Studio의 MSBuild를 써야 합니다.
 
-명령줄에서 빌드할 수도 있습니다.
+명령줄에서 빌드할 수도 있습니다(Visual Studio의 `msbuild.exe`).
 
 ```powershell
-msbuild RDPForms.sln -t:restore -p:RestorePackagesConfig=true
-msbuild RDPForms.sln -p:Configuration=Release
+msbuild RDPForms.sln -restore -p:Configuration=Release
 ```
 
 ### 배포 패키지 만들기

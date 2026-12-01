@@ -563,12 +563,13 @@ namespace RDPForms
                         return;
                     }
 
-                    ContextMenu cm = new ContextMenu();
-                    cm.Tag = tc.SelectedTab;
-                    cm.MenuItems.Add(new MenuItem("Close", closeTabClick));
-                    cm.MenuItems.Add(new MenuItem("Open as RDP", openAsRDPClick));
+                    ContextMenuStrip cm = new ContextMenuStrip { Tag = tc.SelectedTab };
+                    cm.Items.Add("Close", null, closeTabClick);
+                    cm.Items.Add("Open as RDP", null, openAsRDPClick);
+                    // Dispose after the clicked item's handler has run.
+                    cm.Closed += (s, args) => BeginInvoke((Action)cm.Dispose);
                     cm.Show(this.tabControl, e.Location);
-                }), null);
+                }));
             }
             else
             {
@@ -579,11 +580,9 @@ namespace RDPForms
             }
         }
 
-        AxMSTSCLib.AxMsRdpClient9NotSafeForScripting GetRDPInstanceFromMenu(MenuItem sender, out TabPage page)
+        AxMSTSCLib.AxMsRdpClient9NotSafeForScripting GetRDPInstanceFromMenu(object sender, out TabPage page)
         {
-            MenuItem menu = sender as MenuItem;
-            Menu parent = menu.Parent;
-            page = parent.Tag as TabPage;
+            page = (sender as ToolStripItem)?.Owner?.Tag as TabPage;
 
             if (page == null || page.Controls.Count == 0)
             {
@@ -595,7 +594,12 @@ namespace RDPForms
 
         private void openAsRDPClick(object sender, EventArgs e)
         {
-            var rdp = GetRDPInstanceFromMenu(sender as MenuItem, out _);
+            var rdp = GetRDPInstanceFromMenu(sender, out _);
+            if (rdp == null)
+            {
+                return;
+            }
+
             string cmd = $"mstsc";
             string arg = $"/v:{rdp.Server}:{rdp.AdvancedSettings9.RDPPort}";
 
@@ -604,7 +608,12 @@ namespace RDPForms
 
         private void closeTabClick(object sender, EventArgs e)
         {
-            var rdp = GetRDPInstanceFromMenu(sender as MenuItem, out TabPage page);
+            var rdp = GetRDPInstanceFromMenu(sender, out TabPage page);
+            if (rdp == null)
+            {
+                return;
+            }
+
             RemoveRdpFromTab(page, rdp);
         }
 
@@ -651,7 +660,8 @@ namespace RDPForms
             }
             else
             {
-                Process.Start(Path.GetDirectoryName(filePath));
+                // .NET defaults UseShellExecute to false; a folder needs the shell to open.
+                Process.Start(new ProcessStartInfo(Path.GetDirectoryName(filePath)) { UseShellExecute = true });
             }
         }
 
