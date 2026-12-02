@@ -250,11 +250,17 @@ namespace RDPForms
             return _stroage.GetGroupChild(groupName);
         }
 
-        public async void OpenRDP(RdpItem item)
+        public void OpenRDP(RdpItem item)
+        {
+            OpenRDP(item, -1);
+        }
+
+        // tabIndex: where the new tab goes (-1: at the end).
+        async void OpenRDP(RdpItem item, int tabIndex)
         {
             if (!HostResolver.IsUrl(item.IP))
             {
-                ConnectRDP(item, item.IP);
+                ConnectRDP(item, item.IP, tabIndex);
                 return;
             }
 
@@ -291,11 +297,11 @@ namespace RDPForms
 
             if (!IsDisposed)
             {
-                ConnectRDP(item, server);
+                ConnectRDP(item, server, tabIndex);
             }
         }
 
-        void ConnectRDP(RdpItem item, string server)
+        void ConnectRDP(RdpItem item, string server, int tabIndex)
         {
             TabPage existing = GetPageByTitle(item.Name);
             if (existing != null)
@@ -307,7 +313,14 @@ namespace RDPForms
             System.Windows.Forms.TabPage tabPage = new TabPage(item.Name);
 
             this.tabControl.MouseClick += TabPage_MouseClick;
-            this.tabControl.TabPages.Add(tabPage);
+            if (tabIndex >= 0 && tabIndex < this.tabControl.TabCount)
+            {
+                this.tabControl.TabPages.Insert(tabIndex, tabPage);
+            }
+            else
+            {
+                this.tabControl.TabPages.Add(tabPage);
+            }
             this.tabControl.SelectedTab = tabPage;
 
             AxMSTSCLib.AxMsRdpClient9NotSafeForScripting rdp = new AxMSTSCLib.AxMsRdpClient9NotSafeForScripting();
@@ -564,6 +577,7 @@ namespace RDPForms
                     }
 
                     ContextMenuStrip cm = new ContextMenuStrip { Tag = tc.SelectedTab };
+                    cm.Items.Add("Reopen", null, reopenTabClick);
                     cm.Items.Add("Close", null, closeTabClick);
                     cm.Items.Add("Open as RDP", null, openAsRDPClick);
                     // Dispose after the clicked item's handler has run.
@@ -617,6 +631,22 @@ namespace RDPForms
             RemoveRdpFromTab(page, rdp);
         }
 
+        private void reopenTabClick(object sender, EventArgs e)
+        {
+            var rdp = GetRDPInstanceFromMenu(sender, out TabPage page);
+            if (!(rdp?.Tag is RdpItem opened))
+            {
+                return;
+            }
+
+            // Take the item as it is now in the list, so edits made since the tab opened apply.
+            RdpItem item = this.rdpTreeView.Items.FirstOrDefault(i => i.Name == opened.Name) ?? opened;
+            int tabIndex = this.tabControl.TabPages.IndexOf(page);
+
+            RemoveRdpFromTab(page, rdp);
+            OpenRDP(item, tabIndex);
+        }
+
         private void UpdateRDPInstanceCount(int updated)
         {
             this._rdpInstanceCount += updated;
@@ -632,6 +662,8 @@ namespace RDPForms
 
         private void RemoveRdpFromTab(TabPage page, AxMsRdpClient9NotSafeForScripting rdp)
         {
+            // The tab is found by its title; a late event from this control must not close a reopened tab of the same name.
+            rdp.OnDisconnected -= Rdp_OnDisconnected;
             try
             {
                 rdp.Disconnect();
