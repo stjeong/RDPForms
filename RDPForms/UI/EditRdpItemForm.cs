@@ -1,5 +1,8 @@
 using RDPForms.Entity;
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
@@ -15,7 +18,7 @@ namespace RDPForms.UI
         readonly TextBox _group;
         readonly TextBox _port;
         readonly ComboBox _drive;
-        readonly TextBox _sharedDrives;
+        readonly FlowLayoutPanel _sharedDrives;
         readonly CheckBox _printer;
         readonly TextBox _plugins;
         readonly Func<string, bool> _nameInUse;
@@ -49,10 +52,14 @@ namespace RDPForms.UI
             _group = AddText(layout, "그룹", item.Group);
             _port = AddText(layout, "포트", item.Port.ToString(CultureInfo.InvariantCulture));
             _drive = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
-            _drive.Items.AddRange(new object[] { "목록 기본값", "모든 드라이브", "지정한 드라이브만" });
-            _drive.SelectedIndex = !item.SourceElement.HasAttribute("drive") ? 0 : item.RedirectDrives ? 1 : 2;
+            _drive.Items.AddRange(new object[] { "모든 드라이브", "지정한 드라이브만" });
+            bool allDrives = item.SourceElement.HasAttribute("drive") && item.RedirectDrives;
+            _drive.SelectedIndex = allDrives ? AllDrivesIndex : SelectedDrivesIndex;
             AddRow(layout, "드라이브 공유", _drive);
-            _sharedDrives = AddText(layout, "공유 드라이브 (; 구분)", item.SharedDrives);
+            _sharedDrives = CreateDriveList(item);
+            AddRow(layout, "공유 드라이브", _sharedDrives);
+            _sharedDrives.Enabled = !allDrives;
+            _drive.SelectedIndexChanged += (s, e) => _sharedDrives.Enabled = _drive.SelectedIndex == SelectedDrivesIndex;
             _printer = new CheckBox { AutoSize = true, Checked = item.RedirectPrinters, Text = "사용" };
             AddRow(layout, "프린터 공유", _printer);
             _plugins = AddText(layout, "플러그인", item.Plugins);
@@ -81,7 +88,39 @@ namespace RDPForms.UI
             CancelButton = cancel;
         }
 
+        const int AllDrivesIndex = 0;
+        const int SelectedDrivesIndex = 1;
+
         string ItemName => _name.Text.Trim();
+
+        // One check box per drive of this system ("C:\"), checked when the item shares it. Drives the item shares
+        // that this system lacks are listed too, so saving does not drop them.
+        static FlowLayoutPanel CreateDriveList(RdpItem item)
+        {
+            var shared = new HashSet<char>(RdpItem.ParseDriveLetters(item.SharedDrives));
+            if (!item.SourceElement.HasAttribute("drive") && !string.IsNullOrEmpty(item.DefaultSharedDrive))
+            {
+                // The list's defaultSharedDrive applied to this item until now; keep sharing that drive.
+                shared.UnionWith(RdpItem.ParseDriveLetters(item.DefaultSharedDrive));
+            }
+
+            IEnumerable<char> systemDrives = DriveInfo.GetDrives()
+                .Select(drive => char.ToUpperInvariant(drive.Name[0]))
+                .Where(char.IsLetter);
+            var panel = new FlowLayoutPanel { AutoSize = true, WrapContents = true, Margin = new Padding(3, 3, 3, 0) };
+            foreach (char letter in systemDrives.Union(shared).Distinct().OrderBy(letter => letter))
+            {
+                panel.Controls.Add(new CheckBox
+                {
+                    AutoSize = true,
+                    Checked = shared.Contains(letter),
+                    Tag = letter,
+                    Text = letter + @":\",
+                });
+            }
+
+            return panel;
+        }
 
         static TextBox AddText(TableLayoutPanel layout, string label, string value)
         {
@@ -141,8 +180,12 @@ namespace RDPForms.UI
             element.SetAttribute("group", _group.Text.Trim());
             int port = int.Parse(_port.Text);
             SetOptionalAttribute(element, "port", port == 3389 ? "" : port.ToString(CultureInfo.InvariantCulture));
-            SetOptionalAttribute(element, "drive", _drive.SelectedIndex == 0 ? "" : _drive.SelectedIndex == 1 ? "true" : "false");
-            SetOptionalAttribute(element, "sharedDrives", _sharedDrives.Text.Trim());
+            bool allDrives = _drive.SelectedIndex == AllDrivesIndex;
+            element.SetAttribute("drive", allDrives ? "true" : "false");
+            string sharedDrives = allDrives ? "" : string.Join(";", _sharedDrives.Controls.OfType<CheckBox>()
+                .Where(box => box.Checked)
+                .Select(box => ((char)box.Tag).ToString()));
+            SetOptionalAttribute(element, "sharedDrives", sharedDrives);
             SetOptionalAttribute(element, "printer", _printer.Checked ? "true" : "");
             SetOptionalAttribute(element, "plugins", _plugins.Text.Trim());
         }

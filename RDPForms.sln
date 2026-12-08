@@ -1,11 +1,17 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio 15
-VisualStudioVersion = 15.0.26430.13
+# Visual Studio Version 18
+VisualStudioVersion = 18.12.12412.261 stable
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RDPForms", "RDPForms\RDPForms.csproj", "{C5E31213-7503-4493-9156-45A09459437E}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DPAPIEncrypt", "DPAPIEncrypt\DPAPIEncrypt.csproj", "{B367921C-D045-4DC6-8740-EB187D366053}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Lib", "Lib", "{5C057BCA-28C9-4764-8241-0BE0EF4D8BBD}"
+	ProjectSection(SolutionItems) = preProject
+		Lib\AxInterop.MSTSCLib.dll = Lib\AxInterop.MSTSCLib.dll
+		Lib\Interop.MSTSCLib.dll = Lib\Interop.MSTSCLib.dll
+	EndProjectSection
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

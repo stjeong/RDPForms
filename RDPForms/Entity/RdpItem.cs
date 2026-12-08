@@ -66,6 +66,15 @@ namespace RDPForms.Entity
             }
         }
 
+        // Drive letters of a sharedDrives value: "C;D" (current form) as well as "C:;D:" or "C:\;D:\" (older lists).
+        public static IEnumerable<char> ParseDriveLetters(string drives)
+        {
+            return (drives ?? "").Split(';')
+                .Select(drive => drive.Trim())
+                .Where(drive => drive.Length > 0 && char.IsLetter(drive[0]))
+                .Select(drive => char.ToUpperInvariant(drive[0]));
+        }
+
         public static RdpItem FromXml(string defaultSharedDrive, XmlNode node)
         {
             RdpItem item = new RdpItem();

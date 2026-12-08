@@ -1,79 +1,70 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <OutputType>WinExe</OutputType>
-    <TargetFramework>net9.0-windows</TargetFramework>
-    <UseWindowsForms>true</UseWindowsForms>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <ApplicationVisualStyles>true</ApplicationVisualStyles>
-    <ApplicationUseCompatibleTextRendering>false</ApplicationUseCompatibleTextRendering>
-    <RootNamespace>RDPForms</RootNamespace>
-    <AssemblyName>RDPForms</AssemblyName>
-    <ApplicationIcon>RemoteDesktop.ico</ApplicationIcon>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
-    <LangVersion>latest</LangVersion>
-    <Nullable>disable</Nullable>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <TargetFramework>net9.0-windows</TargetFramework>
+        <UseWindowsForms>true</UseWindowsForms>
+        <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+        <ApplicationVisualStyles>true</ApplicationVisualStyles>
+        <ApplicationUseCompatibleTextRendering>false</ApplicationUseCompatibleTextRendering>
+        <RootNamespace>RDPForms</RootNamespace>
+        <AssemblyName>RDPForms</AssemblyName>
+        <ApplicationIcon>RemoteDesktop.ico</ApplicationIcon>
+        <ApplicationManifest>app.manifest</ApplicationManifest>
+        <LangVersion>latest</LangVersion>
+        <Nullable>disable</Nullable>
+        <ImplicitUsings>disable</ImplicitUsings>
+        <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
 
-    <Version>1.0.19</Version>
-    <Product>RDPForms</Product>
-    <Copyright>Copyright ©  2017</Copyright>
-    <!-- MainForm.Version shows InformationalVersion; keep it "1.0.18" without "+<commit>". -->
-    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-  </PropertyGroup>
+        <Version>1.0.20</Version>
+        <Product>RDPForms</Product>
+        <Copyright>Copyright ©  2017</Copyright>
+        <!-- MainForm.Version shows InformationalVersion; keep it "1.0.18" without "+<commit>". -->
+        <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    </PropertyGroup>
 
-  <ItemGroup>
-    <!-- Targets net35 only; works on .NET 9 (P/Invoke to advapi32 Cred* APIs). -->
-    <PackageReference Include="CredentialManagement" Version="1.0.2" NoWarn="NU1701" />
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="9.0.0" />
-  </ItemGroup>
+    <ItemGroup>
+        <!-- Targets net35 only; works on .NET 9 (P/Invoke to advapi32 Cred* APIs). -->
+        <PackageReference Include="CredentialManagement" Version="1.0.2" NoWarn="NU1701" />
+        <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="9.0.0" />
+    </ItemGroup>
 
-  <ItemGroup>
     <!-- Remote Desktop ActiveX control (mstscax.dll); wrappers are generated at build time. -->
-    <COMReference Include="MSTSCLib">
-      <Guid>{8C11EFA1-92C3-11D1-BC1E-00C04FA31489}</Guid>
-      <VersionMajor>1</VersionMajor>
-      <VersionMinor>0</VersionMinor>
-      <Lcid>0</Lcid>
-      <WrapperTool>tlbimp</WrapperTool>
-      <Isolated>False</Isolated>
-      <EmbedInteropTypes>False</EmbedInteropTypes>
-    </COMReference>
-    <COMReference Include="AxMSTSCLib">
-      <Guid>{8C11EFA1-92C3-11D1-BC1E-00C04FA31489}</Guid>
-      <VersionMajor>1</VersionMajor>
-      <VersionMinor>0</VersionMinor>
-      <Lcid>0</Lcid>
-      <WrapperTool>aximp</WrapperTool>
-      <Isolated>False</Isolated>
-    </COMReference>
-  </ItemGroup>
 
-  <ItemGroup>
-    <Content Include="rdpList.xml" CopyToOutputDirectory="PreserveNewest" />
-    <None Remove="res\**" />
-  </ItemGroup>
+    <ItemGroup>
+        <Content Include="rdpList.xml" CopyToOutputDirectory="PreserveNewest" />
+        <None Remove="res\**" />
+    </ItemGroup>
 
-  <ItemGroup>
-    <None Update="Properties\Settings.settings">
-      <Generator>SettingsSingleFileGenerator</Generator>
-      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
-    </None>
-    <Compile Update="Properties\Settings.Designer.cs">
-      <AutoGen>True</AutoGen>
-      <DependentUpon>Settings.settings</DependentUpon>
-      <DesignTimeSharedInput>True</DesignTimeSharedInput>
-    </Compile>
-    <EmbeddedResource Update="Properties\Resources.resx">
-      <Generator>ResXFileCodeGenerator</Generator>
-      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
-    <Compile Update="Properties\Resources.Designer.cs">
-      <AutoGen>True</AutoGen>
-      <DependentUpon>Resources.resx</DependentUpon>
-      <DesignTime>True</DesignTime>
-    </Compile>
-  </ItemGroup>
+    <ItemGroup>
+      <Reference Include="AxInterop.MSTSCLib">
+        <HintPath>..\Lib\AxInterop.MSTSCLib.dll</HintPath>
+      </Reference>
+      <Reference Include="Interop.MSTSCLib">
+        <HintPath>..\Lib\Interop.MSTSCLib.dll</HintPath>
+      </Reference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Update="Properties\Settings.settings">
+            <Generator>SettingsSingleFileGenerator</Generator>
+            <LastGenOutput>Settings.Designer.cs</LastGenOutput>
+        </None>
+        <Compile Update="Properties\Settings.Designer.cs">
+            <AutoGen>True</AutoGen>
+            <DependentUpon>Settings.settings</DependentUpon>
+            <DesignTimeSharedInput>True</DesignTimeSharedInput>
+        </Compile>
+        <EmbeddedResource Update="Properties\Resources.resx">
+            <Generator>ResXFileCodeGenerator</Generator>
+            <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+        </EmbeddedResource>
+        <Compile Update="Properties\Resources.Designer.cs">
+            <AutoGen>True</AutoGen>
+            <DependentUpon>Resources.resx</DependentUpon>
+            <DesignTime>True</DesignTime>
+        </Compile>
+    </ItemGroup>
 
 </Project>

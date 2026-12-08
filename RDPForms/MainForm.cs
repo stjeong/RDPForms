@@ -468,17 +468,14 @@ namespace RDPForms
 
         private bool ContainDrive(string sharedDrives, string name)
         {
-            string[] drives = sharedDrives.Split(new char[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
-
-            foreach (string drive in drives)
+            // The control names a drive "C:"; the list keeps letters ("C;D", older lists "C:;D:").
+            name = name.Trim();
+            if (name.Length < 2 || name[1] != ':' || !char.IsLetter(name[0]))
             {
-                if (drive.Trim().Equals(name, StringComparison.OrdinalIgnoreCase) == true)
-                {
-                    return true;
-                }
+                return false;
             }
 
-            return false;
+            return RdpItem.ParseDriveLetters(sharedDrives).Contains(char.ToUpperInvariant(name[0]));
         }
 
         private void Rdp_OnDisconnected(object sender, AxMSTSCLib.IMsTscAxEvents_OnDisconnectedEvent e)
