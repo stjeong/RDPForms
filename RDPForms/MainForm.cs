@@ -45,6 +45,8 @@ namespace RDPForms
             InitializeComponent();
 
             this.tabControl.AllowDrop = true;
+            // Once: subscribing per opened tab showed one context menu per connection ever opened.
+            this.tabControl.MouseClick += TabPage_MouseClick;
             this.tabControl.MouseDown += TabControl_MouseDown;
             this.tabControl.MouseMove += TabControl_MouseMove;
             this.tabControl.MouseUp += TabControl_MouseUp;
@@ -312,7 +314,6 @@ namespace RDPForms
 
             System.Windows.Forms.TabPage tabPage = new TabPage(item.Name);
 
-            this.tabControl.MouseClick += TabPage_MouseClick;
             if (tabIndex >= 0 && tabIndex < this.tabControl.TabCount)
             {
                 this.tabControl.TabPages.Insert(tabIndex, tabPage);

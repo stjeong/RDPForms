@@ -17,7 +17,7 @@
         <ImplicitUsings>disable</ImplicitUsings>
         <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
 
-        <Version>1.0.20</Version>
+        <Version>1.0.21</Version>
         <Product>RDPForms</Product>
         <Copyright>Copyright ©  2017</Copyright>
         <!-- MainForm.Version shows InformationalVersion; keep it "1.0.18" without "+<commit>". -->
