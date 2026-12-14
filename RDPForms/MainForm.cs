@@ -157,6 +157,7 @@ namespace RDPForms
         {
             Settings.Default.LoadPosition(this);
             this.rdpTreeView.UpdateIconSize(this.DeviceDpi);
+            UpdateWindowTitle();
             _stroage.LoadRDPList(this.rdpTreeView);
         }
 
@@ -215,6 +216,7 @@ namespace RDPForms
             if (!e.Cancel)
             {
                 this.rdpTreeView.UpdateIconSize(e.DeviceDpiNew);
+                UpdateWindowTitle();
             }
         }
 
@@ -655,7 +657,8 @@ namespace RDPForms
         {
             string connections = _rdpInstanceCount == 0 ? "" : $": {_rdpInstanceCount}";
             string updateNotice = _isUpdateAvailable ? " — 최신 버전이 있습니다" : "";
-            Text = $"RDPForms({Environment.MachineName}){connections} (ver {Version}){updateNotice}";
+            int dpiScale = (int)Math.Round(this.DeviceDpi * 100.0 / 96);
+            Text = $"RDPForms({Environment.MachineName}, DPI {dpiScale}%){connections} (ver {Version}){updateNotice}";
         }
 
         private void RemoveRdpFromTab(TabPage page, AxMsRdpClient9NotSafeForScripting rdp)
