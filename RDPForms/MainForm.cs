@@ -338,22 +338,25 @@ namespace RDPForms
             rdp.Show();
 
             uint desktopScaleFactor = Settings.Default.DesktopScaleFactor;
-            if (desktopScaleFactor != 0 && Array.IndexOf(Settings.DesktopScaleOptions, desktopScaleFactor) >= 0)
+            if (desktopScaleFactor == 0 || Array.IndexOf(Settings.DesktopScaleOptions, desktopScaleFactor) < 0)
             {
-                try
-                {
-                    var displaySettings = (IMsRdpExtendedSettings)rdp.GetOcx();
-                    displaySettings.set_Property("DesktopScaleFactor", desktopScaleFactor);
-                    displaySettings.set_Property("DeviceScaleFactor", 100u);
-                }
-                catch (Exception ex) when (ex is COMException || ex is InvalidCastException)
-                {
-                    this.tabControl.TabPages.Remove(tabPage);
-                    tabPage.Dispose();
-                    MessageBox.Show(this, "원격 DPI 배율을 설정할 수 없습니다.\r\n" + ex.Message,
-                        "RDP 연결", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
-                }
+                // Default: give the remote session the scale of the monitor this window is on now.
+                desktopScaleFactor = GetNearestDesktopScaleOption(GetCurrentDpiScale());
+            }
+
+            try
+            {
+                var displaySettings = (IMsRdpExtendedSettings)rdp.GetOcx();
+                displaySettings.set_Property("DesktopScaleFactor", desktopScaleFactor);
+                displaySettings.set_Property("DeviceScaleFactor", 100u);
+            }
+            catch (Exception ex) when (ex is COMException || ex is InvalidCastException)
+            {
+                this.tabControl.TabPages.Remove(tabPage);
+                tabPage.Dispose();
+                MessageBox.Show(this, "원격 DPI 배율을 설정할 수 없습니다.\r\n" + ex.Message,
+                    "RDP 연결", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
             }
 
             rdp.Server = server;
@@ -657,8 +660,26 @@ namespace RDPForms
         {
             string connections = _rdpInstanceCount == 0 ? "" : $": {_rdpInstanceCount}";
             string updateNotice = _isUpdateAvailable ? " — 최신 버전이 있습니다" : "";
-            int dpiScale = (int)Math.Round(this.DeviceDpi * 100.0 / 96);
-            Text = $"RDPForms({Environment.MachineName}, DPI {dpiScale}%){connections} (ver {Version}){updateNotice}";
+            Text = $"RDPForms({Environment.MachineName}, DPI {GetCurrentDpiScale()}%){connections} (ver {Version}){updateNotice}";
+        }
+
+        private int GetCurrentDpiScale()
+        {
+            return (int)Math.Round(this.DeviceDpi * 100.0 / 96);
+        }
+
+        // The RDP client accepts only the listed scale factors, so pick the closest one.
+        private static uint GetNearestDesktopScaleOption(int dpiScale)
+        {
+            uint nearest = 100;
+            foreach (uint option in Settings.DesktopScaleOptions)
+            {
+                if (option != 0 && Math.Abs((int)option - dpiScale) < Math.Abs((int)nearest - dpiScale))
+                {
+                    nearest = option;
+                }
+            }
+            return nearest;
         }
 
         private void RemoveRdpFromTab(TabPage page, AxMsRdpClient9NotSafeForScripting rdp)
