@@ -182,6 +182,7 @@ namespace RDPForms.UI
             CancelButton = cancelButton;
 
             UpdateResolvedPath();
+            Theme.Apply(this);
             ResumeLayout(false);
             PerformLayout();
         }

@@ -117,6 +117,7 @@ namespace RDPForms.UI
             Controls.Add(layout);
 
             CancelButton = _closeButton;
+            Theme.Apply(this);
 
             ResumeLayout(false);
             PerformLayout();

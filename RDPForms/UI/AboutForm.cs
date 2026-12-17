@@ -1,4 +1,6 @@
 using System;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Drawing;
 using System.Reflection;
 using System.Windows.Forms;
@@ -12,6 +14,9 @@ namespace RDPForms.UI
         readonly Icon _appIcon;
         readonly PictureBox _iconBox;
         readonly Label _titleLabel;
+        readonly TextBox _exePathBox;
+        readonly ToolTip _toolTip = new ToolTip();
+        readonly string _exePath = Environment.ProcessPath ?? Application.ExecutablePath;
 
         public AboutForm(Icon appIcon)
         {
@@ -71,6 +76,26 @@ namespace RDPForms.UI
                 AutoSize = true,
             };
 
+            // A link in a read-only text box: a long path scrolls inside it instead of widening the window.
+            _exePathBox = new TextBox
+            {
+                Text = _exePath,
+                ReadOnly = true,
+                Width = 340,
+                Anchor = AnchorStyles.Left | AnchorStyles.Right,
+                Margin = new Padding(6, 9, 3, 3),
+                Cursor = Cursors.Hand,
+            };
+            _exePathBox.MouseClick += (s, e) =>
+            {
+                // A drag that selected text is for copying the path.
+                if (e.Button == MouseButtons.Left && _exePathBox.SelectionLength == 0)
+                {
+                    OpenExeFolder();
+                }
+            };
+            _toolTip.SetToolTip(_exePathBox, _exePath);
+
             Button okButton = new Button
             {
                 Text = "확인",
@@ -82,19 +107,38 @@ namespace RDPForms.UI
             };
 
             layout.Controls.Add(_iconBox, 0, 0);
-            layout.SetRowSpan(_iconBox, 2);
+            layout.SetRowSpan(_iconBox, 3);
             layout.Controls.Add(_titleLabel, 1, 0);
             layout.Controls.Add(infoLabel, 1, 1);
-            layout.Controls.Add(okButton, 0, 2);
+            layout.Controls.Add(_exePathBox, 1, 2);
+            layout.Controls.Add(okButton, 0, 3);
             layout.SetColumnSpan(okButton, 2);
 
             Controls.Add(layout);
             AcceptButton = okButton;
             CancelButton = okButton;
+            ActiveControl = okButton;
 
-            UpdateTitleFont();
+            Theme.Apply(this);
+            using (LinkLabel link = new LinkLabel { LinkColor = Theme.LinkColor })
+            {
+                _exePathBox.ForeColor = link.LinkColor;
+            }
+            UpdateFonts();
             ResumeLayout(false);
             PerformLayout();
+        }
+
+        void OpenExeFolder()
+        {
+            try
+            {
+                Process.Start(FolderOpener.ForFile(_exePath))?.Dispose();
+            }
+            catch (Exception ex) when (ex is Win32Exception || ex is InvalidOperationException)
+            {
+                MessageBox.Show(this, "폴더를 열지 못했습니다.\r\n" + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -112,22 +156,28 @@ namespace RDPForms.UI
             }
         }
 
-        // The form font is rescaled on DPI changes; derive the title font from it each time.
+        // The form font is rescaled on DPI changes; derive the title and link fonts from it each time.
         protected override void OnFontChanged(EventArgs e)
         {
             base.OnFontChanged(e);
-            UpdateTitleFont();
+            UpdateFonts();
         }
 
-        void UpdateTitleFont()
+        void UpdateFonts()
         {
-            if (_titleLabel == null)
+            if (_exePathBox == null)
             {
                 return;
             }
 
-            Font previous = _titleLabel.Font;
-            _titleLabel.Font = new Font(Font.FontFamily, Font.SizeInPoints * 1.5f, FontStyle.Bold, GraphicsUnit.Point);
+            SetFont(_titleLabel, new Font(Font.FontFamily, Font.SizeInPoints * 1.5f, FontStyle.Bold, GraphicsUnit.Point));
+            SetFont(_exePathBox, new Font(Font, FontStyle.Underline));
+        }
+
+        void SetFont(Control control, Font font)
+        {
+            Font previous = control.Font;
+            control.Font = font;
             if (!ReferenceEquals(previous, Font))
             {
                 previous.Dispose();
@@ -158,6 +208,7 @@ namespace RDPForms.UI
             {
                 _iconBox.Image?.Dispose();
                 _iconBox.Image = null;
+                _toolTip.Dispose();
             }
             base.Dispose(disposing);
         }

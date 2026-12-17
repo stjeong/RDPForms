@@ -26,6 +26,14 @@ namespace RDPForms.Properties
 
         [UserScopedSetting]
         [DefaultSettingValue("False")]
+        public bool DarkTheme
+        {
+            get { return (bool)this[nameof(DarkTheme)]; }
+            set { this[nameof(DarkTheme)] = value; }
+        }
+
+        [UserScopedSetting]
+        [DefaultSettingValue("False")]
         public bool WindowMaximized
         {
             get { return (bool)this[nameof(WindowMaximized)]; }
@@ -50,7 +58,8 @@ namespace RDPForms.Properties
             set { this[nameof(LegacySettingsImported)] = value; }
         }
 
-        public void LoadPosition(MainForm mainForm)
+        // Takes over the previous version's settings on the first run of a new one.
+        public void EnsureUpgraded()
         {
             if (UpgradeRequired)
             {
@@ -63,6 +72,11 @@ namespace RDPForms.Properties
                 UpgradeRequired = false;
                 Save();
             }
+        }
+
+        public void LoadPosition(MainForm mainForm)
+        {
+            EnsureUpgraded();
 
             Rectangle bounds = new Rectangle(XPos, YPos,
                 Math.Max(MinimumWindowSize.Width, XWidth),

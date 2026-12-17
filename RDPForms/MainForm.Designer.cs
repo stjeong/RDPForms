@@ -35,7 +35,7 @@ namespace RDPForms
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));
             this.splitContainer = new System.Windows.Forms.SplitContainer();
             this.rdpTreeView = new RDPForms.UI.RdpTreeView();
-            this.tabControl = new System.Windows.Forms.TabControl();
+            this.tabControl = new RDPForms.UI.ThemedTabControl();
             this.menuStrip1 = new System.Windows.Forms.MenuStrip();
             this.fileFToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.openRDPListInExplorerOToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -43,6 +43,7 @@ namespace RDPForms
             this.updateUToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.helpMenuSeparator = new System.Windows.Forms.ToolStripSeparator();
             this.viewVToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.darkThemeDToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.settingsSToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.helpHToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.aboutAToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -140,10 +141,18 @@ namespace RDPForms
             // viewVToolStripMenuItem
             //
             this.viewVToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.darkThemeDToolStripMenuItem,
             this.settingsSToolStripMenuItem});
             this.viewVToolStripMenuItem.Name = "viewVToolStripMenuItem";
             this.viewVToolStripMenuItem.Size = new System.Drawing.Size(59, 20);
             this.viewVToolStripMenuItem.Text = "보기 (&V)";
+            //
+            // darkThemeDToolStripMenuItem
+            //
+            this.darkThemeDToolStripMenuItem.Name = "darkThemeDToolStripMenuItem";
+            this.darkThemeDToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.darkThemeDToolStripMenuItem.Text = "다크 테마 (&D)";
+            this.darkThemeDToolStripMenuItem.Click += new System.EventHandler(this.darkThemeDToolStripMenuItem_Click);
             //
             // settingsSToolStripMenuItem
             //
@@ -198,7 +207,7 @@ namespace RDPForms
 
         private System.Windows.Forms.SplitContainer splitContainer;
         private RdpTreeView rdpTreeView;
-        private System.Windows.Forms.TabControl tabControl;
+        private ThemedTabControl tabControl;
         private System.Windows.Forms.MenuStrip menuStrip1;
         private System.Windows.Forms.ToolStripMenuItem fileFToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem openRDPListInExplorerOToolStripMenuItem;
@@ -206,6 +215,7 @@ namespace RDPForms
         private System.Windows.Forms.ToolStripMenuItem updateUToolStripMenuItem;
         private System.Windows.Forms.ToolStripSeparator helpMenuSeparator;
         private System.Windows.Forms.ToolStripMenuItem viewVToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem darkThemeDToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem settingsSToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem helpHToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem aboutAToolStripMenuItem;

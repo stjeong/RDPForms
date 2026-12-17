@@ -86,6 +86,7 @@ namespace RDPForms.UI
             Controls.Add(layout);
             AcceptButton = ok;
             CancelButton = cancel;
+            Theme.Apply(this);
         }
 
         const int AllDrivesIndex = 0;
