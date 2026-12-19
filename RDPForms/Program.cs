@@ -21,7 +21,6 @@ namespace RDPForms
             // PerMonitorV2, visual styles and text rendering, as set in RDPForms.csproj
             ApplicationConfiguration.Initialize();
             UI.Theme.SetColorMode(LoadDarkTheme());
-            DeskInfoRegistration.Add();
             try
             {
                 Application.Run(new MainForm());

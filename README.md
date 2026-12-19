@@ -63,7 +63,7 @@
   - zip으로 설치한 경우: 프로그램 폴더의 파일을 새 버전으로 바꾸고 다시 시작합니다. 폴더에 쓰기 권한이 없으면(예: `Program Files`) 릴리스 페이지에서 직접 받도록 안내합니다.
   - MSIX로 설치한 경우: 새 `.msix`를 받아 앱 설치 관리자로 업데이트합니다. 자체 서명 릴리스는 인증서 등록이 먼저 필요하며, 관리자 권한으로 등록할지 묻습니다.
 - **정보 (도움말 → 정보)**: 버전, 컴퓨터 이름, 런타임 정보, 실행 파일 경로를 보여 줍니다. 경로를 클릭하면 실행 파일이 있는 폴더를 TinyExplorer(`texp`)로 열고, TinyExplorer가 없으면 Windows 탐색기로 엽니다.
-- **DeskInfo 연동**: 시작 메뉴에 DeskInfo가 있으면 실행할 때 `DeskInfo.exe --add-program RDPForms <PID>`로 이 프로세스를 DeskInfo의 Programs 목록에 올리고, 종료할 때 `DeskInfo.exe --del-program <PID>`로 내립니다. `DeskInfo.exe`는 PATH에서 찾습니다.
+- **DeskInfo 연동**: DeskInfo가 실행 중이면 이 프로세스를 DeskInfo의 Programs 목록에 올리고, 종료할 때 내립니다. DeskInfo가 테마 메시지(`sysnet.DeskInfo.SetCurrentTheme`)의 lParam으로 알려 준 창에 `WM_COPYDATA`(`CMD_ADD_PROGRAM`, `CMD_DEL_PROGRAM`)를 보냅니다. DeskInfo를 다시 시작한 경우에는 다음 테마 메시지를 받을 때 다시 등록합니다.
 - **창 상태 기억**: 창 위치와 크기, 최대화 여부, 트리 너비를 기억합니다. 해상도나 모니터 구성이 바뀌어 창이 화면 밖에 있게 되면 화면 안으로 옮깁니다.
 - **고해상도 지원 (PerMonitorV2)**: 배율이 다른 모니터로 창을 옮겨도 글꼴과 아이콘이 선명하게 다시 그려집니다.
 

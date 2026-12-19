@@ -9,12 +9,16 @@ namespace RDPForms
 {
     // "보기 → 테마": Light, Dark, or 기본 (Default), which follows DeskInfo's theme through its registered window messages:
     // "sysnet.DeskInfo.GetCurrentTheme" (wParam: the window to answer) and "sysnet.DeskInfo.SetCurrentTheme"
-    // (wParam 1: dark, 0: light), which DeskInfo also broadcasts whenever its setting changes.
+    // (wParam 1: dark, 0: light; lParam: the DeskInfo window), which DeskInfo also broadcasts whenever its setting
+    // changes. The DeskInfo window is kept for listing this process in DeskInfo (DeskInfoRegistration).
     public partial class MainForm
     {
         static readonly uint WM_USER_GET_CURRENT_THEME = RegisterWindowMessage("sysnet.DeskInfo.GetCurrentTheme");
         static readonly uint WM_USER_SET_CURRENT_THEME = RegisterWindowMessage("sysnet.DeskInfo.SetCurrentTheme");
         static readonly IntPtr HWND_BROADCAST = new IntPtr(0xFFFF);
+
+        // The DeskInfo window from the last SetCurrentTheme message, or Zero (DeskInfo before 1.0.40 sends none).
+        IntPtr _deskInfoWindow;
 
         void InitializeThemeMenu()
         {
@@ -85,6 +89,8 @@ namespace RDPForms
         {
             if (WM_USER_SET_CURRENT_THEME != 0 && (uint)m.Msg == WM_USER_SET_CURRENT_THEME)
             {
+                _deskInfoWindow = m.LParam;
+                DeskInfoRegistration.Register(_deskInfoWindow);
                 OnDeskInfoTheme(m.WParam != IntPtr.Zero);
                 m.Result = (IntPtr)1;
                 return;
