@@ -6,7 +6,6 @@ using RDPForms.UI;
 using RDPForms.Update;
 using System;
 using System.Collections.Generic;
-using System.Configuration;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -159,7 +158,7 @@ namespace RDPForms
             Settings.Default.LoadPosition(this);
             this.rdpTreeView.UpdateIconSize(this.DeviceDpi);
             UpdateWindowTitle();
-            this.darkThemeDToolStripMenuItem.Checked = Settings.Default.DarkTheme;
+            InitializeThemeMenu();
             Theme.Apply(this);
             _stroage.LoadRDPList(this.rdpTreeView);
         }
@@ -720,24 +719,6 @@ namespace RDPForms
             {
                 // .NET defaults UseShellExecute to false; a folder needs the shell to open.
                 Process.Start(new ProcessStartInfo(Path.GetDirectoryName(filePath)) { UseShellExecute = true });
-            }
-        }
-
-        private void darkThemeDToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            bool dark = !Settings.Default.DarkTheme;
-            Settings.Default.DarkTheme = dark;
-            this.darkThemeDToolStripMenuItem.Checked = dark;
-            Theme.Switch(this, dark);
-
-            try
-            {
-                Settings.Default.Save();
-            }
-            catch (ConfigurationErrorsException ex)
-            {
-                MessageBox.Show(this, "테마 설정을 저장하지 못했습니다.\r\n\r\n" + ex.Message,
-                    "다크 테마", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 

@@ -11,6 +11,14 @@ using System.Xml.Linq;
 
 namespace RDPForms.Properties
 {
+    public enum ThemeMode
+    {
+        Light,
+        Dark,
+        // Follows DeskInfo's theme.
+        Default,
+    }
+
     partial class Settings
     {
         private static readonly Size MinimumWindowSize = new Size(600, 400);
@@ -24,12 +32,58 @@ namespace RDPForms.Properties
             set { this[nameof(DesktopScaleFactor)] = value; }
         }
 
+        // Replaced by Theme; read only to carry over the 1.0.25 "다크 테마" choice.
         [UserScopedSetting]
         [DefaultSettingValue("False")]
         public bool DarkTheme
         {
             get { return (bool)this[nameof(DarkTheme)]; }
             set { this[nameof(DarkTheme)] = value; }
+        }
+
+        // Empty until a theme is picked from the menu.
+        [UserScopedSetting]
+        [DefaultSettingValue("")]
+        public string ThemeName
+        {
+            get { return (string)this[nameof(ThemeName)]; }
+            set { this[nameof(ThemeName)] = value; }
+        }
+
+        public ThemeMode Theme
+        {
+            get
+            {
+                if (Enum.TryParse(ThemeName, out ThemeMode mode) && Enum.IsDefined(mode))
+                {
+                    return mode;
+                }
+
+                return DarkTheme ? ThemeMode.Dark : ThemeMode.Default;
+            }
+            set { ThemeName = value.ToString(); }
+        }
+
+        // DeskInfo's theme as last heard from it.
+        [UserScopedSetting]
+        [DefaultSettingValue("False")]
+        public bool DeskInfoDarkTheme
+        {
+            get { return (bool)this[nameof(DeskInfoDarkTheme)]; }
+            set { this[nameof(DeskInfoDarkTheme)] = value; }
+        }
+
+        public bool IsDarkThemeSelected
+        {
+            get
+            {
+                switch (Theme)
+                {
+                    case ThemeMode.Dark: return true;
+                    case ThemeMode.Light: return false;
+                    default: return DeskInfoDarkTheme;
+                }
+            }
         }
 
         [UserScopedSetting]

@@ -43,7 +43,10 @@ namespace RDPForms
             this.updateUToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.helpMenuSeparator = new System.Windows.Forms.ToolStripSeparator();
             this.viewVToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.darkThemeDToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.themeTToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.lightThemeToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.darkThemeToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.defaultThemeToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.settingsSToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.helpHToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.aboutAToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -141,18 +144,39 @@ namespace RDPForms
             // viewVToolStripMenuItem
             //
             this.viewVToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.darkThemeDToolStripMenuItem,
+            this.themeTToolStripMenuItem,
             this.settingsSToolStripMenuItem});
             this.viewVToolStripMenuItem.Name = "viewVToolStripMenuItem";
             this.viewVToolStripMenuItem.Size = new System.Drawing.Size(59, 20);
             this.viewVToolStripMenuItem.Text = "보기 (&V)";
             //
-            // darkThemeDToolStripMenuItem
+            // themeTToolStripMenuItem
             //
-            this.darkThemeDToolStripMenuItem.Name = "darkThemeDToolStripMenuItem";
-            this.darkThemeDToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.darkThemeDToolStripMenuItem.Text = "다크 테마 (&D)";
-            this.darkThemeDToolStripMenuItem.Click += new System.EventHandler(this.darkThemeDToolStripMenuItem_Click);
+            this.themeTToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.lightThemeToolStripMenuItem,
+            this.darkThemeToolStripMenuItem,
+            this.defaultThemeToolStripMenuItem});
+            this.themeTToolStripMenuItem.Name = "themeTToolStripMenuItem";
+            this.themeTToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.themeTToolStripMenuItem.Text = "테마 (&T)";
+            //
+            // lightThemeToolStripMenuItem
+            //
+            this.lightThemeToolStripMenuItem.Name = "lightThemeToolStripMenuItem";
+            this.lightThemeToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.lightThemeToolStripMenuItem.Text = "Light (&L)";
+            //
+            // darkThemeToolStripMenuItem
+            //
+            this.darkThemeToolStripMenuItem.Name = "darkThemeToolStripMenuItem";
+            this.darkThemeToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.darkThemeToolStripMenuItem.Text = "Dark (&D)";
+            //
+            // defaultThemeToolStripMenuItem
+            //
+            this.defaultThemeToolStripMenuItem.Name = "defaultThemeToolStripMenuItem";
+            this.defaultThemeToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.defaultThemeToolStripMenuItem.Text = "기본 (&B)";
             //
             // settingsSToolStripMenuItem
             //
@@ -215,7 +239,10 @@ namespace RDPForms
         private System.Windows.Forms.ToolStripMenuItem updateUToolStripMenuItem;
         private System.Windows.Forms.ToolStripSeparator helpMenuSeparator;
         private System.Windows.Forms.ToolStripMenuItem viewVToolStripMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem darkThemeDToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem themeTToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem lightThemeToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem darkThemeToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem defaultThemeToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem settingsSToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem helpHToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem aboutAToolStripMenuItem;

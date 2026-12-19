@@ -44,7 +44,7 @@ namespace RDPForms
             try
             {
                 Properties.Settings.Default.EnsureUpgraded();
-                return Properties.Settings.Default.DarkTheme;
+                return Properties.Settings.Default.IsDarkThemeSelected;
             }
             catch (ConfigurationErrorsException ex)
             {
