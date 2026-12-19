@@ -21,7 +21,15 @@ namespace RDPForms
             // PerMonitorV2, visual styles and text rendering, as set in RDPForms.csproj
             ApplicationConfiguration.Initialize();
             UI.Theme.SetColorMode(LoadDarkTheme());
-            Application.Run(new MainForm());
+            DeskInfoRegistration.Add();
+            try
+            {
+                Application.Run(new MainForm());
+            }
+            finally
+            {
+                DeskInfoRegistration.Remove();
+            }
 
             // An update closed the app: start the new version (or installer) after this process has fully exited.
             if (Update.UpdateService.HasPendingLaunch)
