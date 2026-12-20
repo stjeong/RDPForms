@@ -59,6 +59,10 @@
   - `기본`은 DeskInfo의 다크 테마 설정을 따릅니다. 창을 만들 때 `sysnet.DeskInfo.GetCurrentTheme` 메시지를 브로드캐스트해 DeskInfo에 묻고, DeskInfo가 보내는 `sysnet.DeskInfo.SetCurrentTheme`(설정이 바뀔 때마다 브로드캐스트됨)에 따라 전환합니다.
   - DeskInfo가 실행 중이 아니면 마지막으로 받은 DeskInfo 테마를 쓰고, 받은 적이 없으면 밝은 테마로 시작합니다.
 - **탐색기에서 열기 (File → Open RDP List in Explorer)**: 접속 목록 파일이 있는 폴더를 엽니다.
+- **RDP 목록 가져오기 (File → RDP 목록 가져오기)**: 다른 RDP 목록 파일(`rdpList.xml` 형식)을 골라 그 항목들을 지금 목록 끝에 추가합니다.
+  - 이름이 이미 있는 항목은 `이름 (2)`, `이름 (3)`처럼 바꿔 추가합니다.
+  - 비밀번호는 파일에 있는 그대로 옮깁니다. 다른 Windows 사용자나 PC에서 만든 목록의 비밀번호는 이 PC에서 읽을 수 없어서, 그런 항목은 가져온 뒤 알려 줍니다.
+  - 필수 속성(`name`, `ip`, `user`, `password`, `group`)이 빠진 항목은 건너뜁니다.
 - **최신 버전 업데이트 (도움말 → 최신 버전 업데이트)**: GitHub의 최신 릴리스를 확인해 새 버전이 있으면 내려받아 설치합니다.
   - zip으로 설치한 경우: 프로그램 폴더의 파일을 새 버전으로 바꾸고 다시 시작합니다. 폴더에 쓰기 권한이 없으면(예: `Program Files`) 릴리스 페이지에서 직접 받도록 안내합니다.
   - MSIX로 설치한 경우: 새 `.msix`를 받아 앱 설치 관리자로 업데이트합니다. 자체 서명 릴리스는 인증서 등록이 먼저 필요하며, 관리자 권한으로 등록할지 묻습니다.
@@ -95,7 +99,7 @@
 ## 요구 사항
 
 - Windows 10/11
-- [.NET 9 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/9.0) (x64)
+- [.NET 9 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/9.0) (x64). .NET 9가 없으면 설치된 더 높은 버전(예: .NET 10)의 Desktop Runtime으로 실행됩니다.
   - 설치돼 있지 않으면 프로그램을 처음 실행할 때 Windows가 내려받기 안내 창을 띄웁니다.
 - 빌드할 때: Visual Studio 2022 17.12 이상(.NET 데스크톱 개발 워크로드)과 .NET 9 SDK
 

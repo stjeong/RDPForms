@@ -722,6 +722,58 @@ namespace RDPForms
             }
         }
 
+        private void importRDPListIToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            string path;
+            using (var dialog = new OpenFileDialog
+            {
+                Title = "RDP 목록 가져오기",
+                Filter = "RDP 목록 (*.xml)|*.xml|모든 파일 (*.*)|*.*",
+                InitialDirectory = Path.GetDirectoryName(_stroage.XmlFilePath),
+            })
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+
+                path = dialog.FileName;
+            }
+
+            XmlStroage.ImportResult result;
+            try
+            {
+                result = _stroage.ImportItems(path);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException ||
+                ex is InvalidOperationException || ex is XmlException)
+            {
+                MessageBox.Show(this, "RDP 목록을 가져오지 못했습니다.\r\n\r\n" + ex.Message,
+                    "RDP 목록 가져오기", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            var message = new System.Text.StringBuilder($"{result.Added}개 항목을 가져왔습니다.");
+            if (result.Renamed.Count > 0)
+            {
+                message.Append("\r\n\r\n이름이 겹쳐 바꾼 항목:\r\n" + string.Join("\r\n", result.Renamed));
+            }
+
+            if (result.Unreadable.Count > 0)
+            {
+                message.Append("\r\n\r\n이 PC에서 비밀번호를 읽을 수 없는 항목(다른 Windows 사용자나 PC에서 만든 목록이거나 " +
+                    "Windows 자격 증명이 없음):\r\n" + string.Join("\r\n", result.Unreadable));
+            }
+
+            if (result.Skipped > 0)
+            {
+                message.Append($"\r\n\r\n형식이 맞지 않아 건너뛴 항목: {result.Skipped}개");
+            }
+
+            MessageBox.Show(this, message.ToString(), "RDP 목록 가져오기", MessageBoxButtons.OK,
+                result.Added > 0 ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+        }
+
         private void settingsSToolStripMenuItem_Click(object sender, EventArgs e)
         {
             using (SettingsForm settingsForm = new SettingsForm(Settings.Default.DataFilePath, Settings.Default.DesktopScaleFactor))

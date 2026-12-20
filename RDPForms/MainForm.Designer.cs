@@ -39,6 +39,7 @@ namespace RDPForms
             this.menuStrip1 = new System.Windows.Forms.MenuStrip();
             this.fileFToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.openRDPListInExplorerOToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.importRDPListIToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.exitXToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.updateUToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.helpMenuSeparator = new System.Windows.Forms.ToolStripSeparator();
@@ -110,6 +111,7 @@ namespace RDPForms
             // 
             this.fileFToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.openRDPListInExplorerOToolStripMenuItem,
+            this.importRDPListIToolStripMenuItem,
             this.exitXToolStripMenuItem});
             this.fileFToolStripMenuItem.Name = "fileFToolStripMenuItem";
             this.fileFToolStripMenuItem.Size = new System.Drawing.Size(54, 20);
@@ -121,6 +123,13 @@ namespace RDPForms
             this.openRDPListInExplorerOToolStripMenuItem.Size = new System.Drawing.Size(227, 22);
             this.openRDPListInExplorerOToolStripMenuItem.Text = "Open RDP List in Explorer (&O)";
             this.openRDPListInExplorerOToolStripMenuItem.Click += new System.EventHandler(this.openRDPListInExplorerOToolStripMenuItem_Click);
+            //
+            // importRDPListIToolStripMenuItem
+            //
+            this.importRDPListIToolStripMenuItem.Name = "importRDPListIToolStripMenuItem";
+            this.importRDPListIToolStripMenuItem.Size = new System.Drawing.Size(227, 22);
+            this.importRDPListIToolStripMenuItem.Text = "RDP 목록 가져오기 (&I)...";
+            this.importRDPListIToolStripMenuItem.Click += new System.EventHandler(this.importRDPListIToolStripMenuItem_Click);
             //
             // updateUToolStripMenuItem
             //
@@ -235,6 +244,7 @@ namespace RDPForms
         private System.Windows.Forms.MenuStrip menuStrip1;
         private System.Windows.Forms.ToolStripMenuItem fileFToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem openRDPListInExplorerOToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem importRDPListIToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem exitXToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem updateUToolStripMenuItem;
         private System.Windows.Forms.ToolStripSeparator helpMenuSeparator;
