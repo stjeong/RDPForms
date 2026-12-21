@@ -12,6 +12,8 @@ namespace RDPForms.UI
         void OpenRDP(RdpItem rdpItem);
         void EditRDP(RdpItem rdpItem);
         void DeleteRDP(RdpItem rdpItem);
+        // Requests the address of a host given as URL again.
+        void RefreshHost(RdpItem rdpItem);
         RdpItem[] GetGroupChild(string folderName);
     }
 }

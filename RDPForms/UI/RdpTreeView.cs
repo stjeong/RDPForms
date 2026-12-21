@@ -15,6 +15,7 @@ namespace RDPForms.UI
         public event EventHandler<string> ItemSelected;
         IRdpService _rdpService;
         readonly ContextMenuStrip _itemMenu = new ContextMenuStrip();
+        readonly ToolStripItem _refreshHostItem;
 
         public RdpTreeView()
         {
@@ -23,6 +24,8 @@ namespace RDPForms.UI
             _itemMenu.Items.Add("&Open", null, (sender, e) => _rdpService.OpenRDP((RdpItem)_itemMenu.Tag));
             _itemMenu.Items.Add("&Edit", null, (sender, e) => _rdpService.EditRDP((RdpItem)_itemMenu.Tag));
             _itemMenu.Items.Add("&Delete", null, (sender, e) => _rdpService.DeleteRDP((RdpItem)_itemMenu.Tag));
+            // Shown only for an item whose host is a URL.
+            _refreshHostItem = _itemMenu.Items.Add("Refresh &Host", null, (sender, e) => _rdpService.RefreshHost((RdpItem)_itemMenu.Tag));
         }
 
         internal void UpdateIconSize(int dpi)
@@ -190,6 +193,7 @@ namespace RDPForms.UI
             {
                 SelectedNode = e.Node;
                 _itemMenu.Tag = item;
+                _refreshHostItem.Visible = HostResolver.IsUrl(item.IP);
                 _itemMenu.Show(this, e.Location);
                 return;
             }

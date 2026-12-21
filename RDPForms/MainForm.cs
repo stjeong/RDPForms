@@ -91,9 +91,28 @@ namespace RDPForms
             }
         }
 
-        async Task<string> ResolveHostAsync(string url, bool retryFailed)
+        // "Refresh Host" on a URL host: requests the URL again; the tree shows the new address.
+        // The address of connections already open does not change.
+        public async void RefreshHost(RdpItem item)
         {
-            Task<string> request = _hostResolver.ResolveAsync(url, retryFailed);
+            string url = item.IP.Trim();
+            try
+            {
+                await ResolveHostAsync(url, retryFailed: true, refresh: true);
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed)
+                {
+                    MessageBox.Show(this, $"'{item.Name}'의 호스트 주소를 가져오지 못했습니다.\r\n\r\nURL: {url}\r\n{ex.Message}",
+                        "Refresh Host", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+        }
+
+        async Task<string> ResolveHostAsync(string url, bool retryFailed, bool refresh = false)
+        {
+            Task<string> request = _hostResolver.ResolveAsync(url, retryFailed, refresh);
             RefreshHostText();
             try
             {

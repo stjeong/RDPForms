@@ -34,11 +34,11 @@ namespace RDPForms
         }
 
         // Returns the cached request for the URL, starting one if there is none
-        // (or, with retryFailed, if the previous one failed).
-        public Task<string> ResolveAsync(string url, bool retryFailed)
+        // (or, with retryFailed, if the previous one failed; with refresh, always).
+        public Task<string> ResolveAsync(string url, bool retryFailed, bool refresh = false)
         {
             url = url.Trim();
-            if (_requests.TryGetValue(url, out Task<string> existing) && !(retryFailed && existing.IsFaulted))
+            if (!refresh && _requests.TryGetValue(url, out Task<string> existing) && !(retryFailed && existing.IsFaulted))
             {
                 return existing;
             }
